@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
+import { ListFilters } from "@/components/admin/list-filters";
+import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,21 +15,51 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DEFAULT_PAGE_SIZE,
+  parseOptionalString,
+  parsePage,
+  parsePageSize,
+  parseSearchQuery,
+} from "@/lib/admin/list-params";
 import { requirePermission } from "@/lib/auth/session";
-import { listStudents } from "@/lib/records/students/queries";
-import { STUDENT_STATUS_LABELS } from "@/lib/records/students/schemas";
+import { listStudentsPaged } from "@/lib/records/students/queries";
+import {
+  STUDENT_STATUS_LABELS,
+  type StudentFormInput,
+} from "@/lib/records/students/schemas";
 
-export default function StudentsPage() {
+const STUDENT_STATUSES = Object.keys(
+  STUDENT_STATUS_LABELS,
+) as Array<StudentFormInput["status"]>;
+
+export default function StudentsPage({
+  searchParams,
+}: PageProps<"/admin/alunos">) {
   return (
     <AdminRoute>
-      <StudentsContent />
+      <StudentsContent searchParams={searchParams} />
     </AdminRoute>
   );
 }
 
-async function StudentsContent() {
+async function StudentsContent({
+  searchParams,
+}: Pick<PageProps<"/admin/alunos">, "searchParams">) {
   await requirePermission("records:view");
-  const students = await listStudents();
+  const params = await searchParams;
+  const q = parseSearchQuery(params.q);
+  const statusRaw = parseOptionalString(params.status);
+  const status = STUDENT_STATUSES.includes(
+    statusRaw as StudentFormInput["status"],
+  )
+    ? (statusRaw as StudentFormInput["status"])
+    : undefined;
+  const page = parsePage(params.page);
+  const pageSize = parsePageSize(params.pageSize);
+
+  const result = await listStudentsPaged({ q, status, page, pageSize });
+  const hasActiveFilters = Boolean(q || status || pageSize !== DEFAULT_PAGE_SIZE);
 
   return (
     <>
@@ -37,6 +69,29 @@ async function StudentsContent() {
         actions={
           <Button render={<Link href="/admin/alunos/novo" />}>Novo aluno</Button>
         }
+      />
+
+      <ListFilters
+        action="/admin/alunos"
+        clearHref="/admin/alunos"
+        search={{
+          defaultValue: q,
+          placeholder: "Nome ou e-mail",
+        }}
+        selects={[
+          {
+            name: "status",
+            label: "Status",
+            defaultValue: status,
+            emptyLabel: "Todos os status",
+            options: STUDENT_STATUSES.map((value) => ({
+              value,
+              label: STUDENT_STATUS_LABELS[value],
+            })),
+          },
+        ]}
+        pageSize={pageSize}
+        hasActiveFilters={hasActiveFilters}
       />
 
       <DataPanel>
@@ -51,14 +106,16 @@ async function StudentsContent() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {students.length === 0 ? (
+            {result.items.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="text-muted-foreground">
-                  Nenhum aluno cadastrado.
+                  {hasActiveFilters
+                    ? "Nenhum aluno encontrado com esses filtros."
+                    : "Nenhum aluno cadastrado."}
                 </TableCell>
               </TableRow>
             ) : (
-              students.map((student) => (
+              result.items.map((student) => (
                 <TableRow key={student.id}>
                   <TableCell className="font-medium">{student.full_name}</TableCell>
                   <TableCell className="text-muted-foreground">
@@ -92,6 +149,14 @@ async function StudentsContent() {
             )}
           </TableBody>
         </Table>
+        <ListPagination
+          pathname="/admin/alunos"
+          result={result}
+          filters={{
+            q: q || undefined,
+            status,
+          }}
+        />
       </DataPanel>
     </>
   );

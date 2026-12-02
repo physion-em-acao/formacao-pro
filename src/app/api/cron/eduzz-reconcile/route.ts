@@ -39,8 +39,8 @@ export async function POST(request: Request) {
 
     const now = new Date();
     const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    endDate = body.endDate ?? now.toISOString();
-    startDate = body.startDate ?? weekAgo.toISOString();
+    endDate = (body.endDate ?? now.toISOString()).slice(0, 10);
+    startDate = (body.startDate ?? weekAgo.toISOString()).slice(0, 10);
     dryRun = Boolean(body.dryRun);
   } catch {
     return Response.json({ ok: false, error: "Body inválido." }, { status: 400 });

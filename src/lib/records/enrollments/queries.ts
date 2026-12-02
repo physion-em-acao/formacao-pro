@@ -1,13 +1,29 @@
 import "server-only";
 
+import {
+  buildPaginatedResult,
+  DEFAULT_PAGE_SIZE,
+  ilikePattern,
+  pageRange,
+  type PaginatedResult,
+} from "@/lib/admin/list-params";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
 export type Enrollment = Database["public"]["Tables"]["enrollments"]["Row"];
+export type EnrollmentStatus = Database["public"]["Enums"]["enrollment_status"];
 
 export type EnrollmentListItem = Enrollment & {
   student: { id: string; full_name: string; email: string } | null;
   course: { id: string; name: string } | null;
+};
+
+export type ListEnrollmentsParams = {
+  q?: string;
+  status?: EnrollmentStatus;
+  courseId?: string;
+  page?: number;
+  pageSize?: number;
 };
 
 export async function listEnrollments(): Promise<EnrollmentListItem[]> {
@@ -24,6 +40,67 @@ export async function listEnrollments(): Promise<EnrollmentListItem[]> {
   }
 
   return (data ?? []) as EnrollmentListItem[];
+}
+
+export async function listEnrollmentsPaged(
+  params: ListEnrollmentsParams = {},
+): Promise<PaginatedResult<EnrollmentListItem>> {
+  const page = params.page ?? 1;
+  const pageSize = params.pageSize ?? DEFAULT_PAGE_SIZE;
+  const { from, to } = pageRange(page, pageSize);
+  const supabase = await createClient();
+
+  let studentIds: string[] | null = null;
+  const q = params.q?.trim();
+  if (q) {
+    const pattern = ilikePattern(q);
+    const { data: students, error: studentsError } = await supabase
+      .from("students")
+      .select("id")
+      .or(`full_name.ilike.${pattern},email.ilike.${pattern}`);
+
+    if (studentsError) {
+      throw new Error(studentsError.message);
+    }
+
+    studentIds = (students ?? []).map((student) => student.id);
+    if (studentIds.length === 0) {
+      return buildPaginatedResult([], 0, page, pageSize);
+    }
+  }
+
+  let query = supabase
+    .from("enrollments")
+    .select(
+      "*, student:students(id, full_name, email), course:courses(id, name)",
+      { count: "exact" },
+    )
+    .order("enrolled_at", { ascending: false });
+
+  if (params.status) {
+    query = query.eq("status", params.status);
+  }
+
+  if (params.courseId) {
+    query = query.eq("course_id", params.courseId);
+  }
+
+  if (studentIds) {
+    query = query.in("student_id", studentIds);
+  }
+
+  const { data, error, count } = await query.range(from, to);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return buildPaginatedResult(
+    (data ?? []) as EnrollmentListItem[],
+    count ?? 0,
+    page,
+    pageSize,
+  );
 }
 
 export async function getEnrollment(

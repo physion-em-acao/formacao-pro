@@ -65,6 +65,11 @@ export interface ReconcileReport {
  * Compara vendas oficiais (GET /myeduzz/v1/sales) com matrículas locais
  * e corrige lacunas/divergências de status.
  */
+function toEduzzDateParam(value: string): string {
+  // A API MyEduzz valida startDate/endDate como ISO date (YYYY-MM-DD).
+  return value.slice(0, 10);
+}
+
 export async function reconcileEduzzSales(
   supabase: SupabaseClient<Database>,
   params: { startDate: string; endDate: string; dryRun?: boolean },
@@ -83,8 +88,8 @@ export async function reconcileEduzzSales(
 
   while (page <= totalPages) {
     const response = await listEduzzSales({
-      startDate: params.startDate,
-      endDate: params.endDate,
+      startDate: toEduzzDateParam(params.startDate),
+      endDate: toEduzzDateParam(params.endDate),
       page,
     });
 
