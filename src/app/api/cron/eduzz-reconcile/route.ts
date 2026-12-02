@@ -2,8 +2,6 @@ import { getServerEnv } from "@/lib/env/server";
 import { reconcileEduzzSales } from "@/lib/integrations/eduzz/reconcile";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-
 function unauthorized() {
   return Response.json({ ok: false, error: "Não autorizado." }, { status: 401 });
 }

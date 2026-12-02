@@ -5,8 +5,6 @@ import { processStoredEduzzEvent } from "@/lib/integrations/eduzz/process";
 import { verifyEduzzSignature } from "@/lib/integrations/eduzz/verify";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-
 function json(status: number, body: Record<string, unknown>) {
   return Response.json(body, { status });
 }
