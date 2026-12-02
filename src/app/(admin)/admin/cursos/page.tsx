@@ -2,6 +2,12 @@ import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
+import { ListFilters } from "@/components/admin/list-filters";
+import {
+  ListMobileCard,
+  ListMobileEmpty,
+} from "@/components/admin/list-mobile-card";
+import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,20 +19,45 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DEFAULT_PAGE_SIZE,
+  parseOptionalString,
+  parsePage,
+  parsePageSize,
+  parseSearchQuery,
+} from "@/lib/admin/list-params";
 import { requirePermission } from "@/lib/auth/session";
-import { listCourses } from "@/lib/records/courses/queries";
+import { listCoursesPaged } from "@/lib/records/courses/queries";
 
-export default function CoursesPage() {
+export default function CoursesPage({
+  searchParams,
+}: PageProps<"/admin/cursos">) {
   return (
     <AdminRoute>
-      <CoursesContent />
+      <CoursesContent searchParams={searchParams} />
     </AdminRoute>
   );
 }
 
-async function CoursesContent() {
+async function CoursesContent({
+  searchParams,
+}: Pick<PageProps<"/admin/cursos">, "searchParams">) {
   await requirePermission("records:view");
-  const courses = await listCourses();
+  const params = await searchParams;
+  const q = parseSearchQuery(params.q);
+  const statusRaw = parseOptionalString(params.status);
+  const active =
+    statusRaw === "active" ? true : statusRaw === "inactive" ? false : undefined;
+  const page = parsePage(params.page);
+  const pageSize = parsePageSize(params.pageSize);
+
+  const result = await listCoursesPaged({ q, active, page, pageSize });
+  const hasActiveFilters = Boolean(
+    q || statusRaw || pageSize !== DEFAULT_PAGE_SIZE,
+  );
+  const emptyMessage = hasActiveFilters
+    ? "Nenhum curso encontrado com esses filtros."
+    : "Nenhum curso cadastrado.";
 
   return (
     <>
@@ -38,51 +69,112 @@ async function CoursesContent() {
         }
       />
 
+      <ListFilters
+        action="/admin/cursos"
+        clearHref="/admin/cursos"
+        search={{
+          defaultValue: q,
+          placeholder: "Nome, slug ou produto Eduzz",
+        }}
+        selects={[
+          {
+            name: "status",
+            label: "Status",
+            defaultValue: statusRaw,
+            emptyLabel: "Todos os status",
+            options: [
+              { value: "active", label: "Ativo" },
+              { value: "inactive", label: "Inativo" },
+            ],
+          },
+        ]}
+        pageSize={pageSize}
+        hasActiveFilters={hasActiveFilters}
+      />
+
       <DataPanel>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead>Slug</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Produto Eduzz</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {courses.length === 0 ? (
+        <div className="md:hidden">
+          {result.items.length === 0 ? (
+            <ListMobileEmpty message={emptyMessage} />
+          ) : (
+            <div className="divide-y divide-border-subtle">
+              {result.items.map((course) => (
+                <ListMobileCard
+                  key={course.id}
+                  title={course.name}
+                  subtitle={course.slug}
+                  href={`/admin/cursos/${course.id}`}
+                  meta={
+                    <>
+                      <Badge variant={course.is_active ? "success" : "neutral"}>
+                        {course.is_active ? "Ativo" : "Inativo"}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        Eduzz: {course.eduzz_product_id ?? "—"}
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="text-muted-foreground">
-                  Nenhum curso cadastrado.
-                </TableCell>
+                <TableHead>Nome</TableHead>
+                <TableHead>Slug</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Produto Eduzz</TableHead>
+                <TableHead />
               </TableRow>
-            ) : (
-              courses.map((course) => (
-                <TableRow key={course.id}>
-                  <TableCell className="font-medium">{course.name}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {course.slug}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={course.is_active ? "success" : "neutral"}>
-                      {course.is_active ? "Ativo" : "Inativo"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{course.eduzz_product_id ?? "—"}</TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      render={<Link href={`/admin/cursos/${course.id}`} />}
-                    >
-                      Editar
-                    </Button>
+            </TableHeader>
+            <TableBody>
+              {result.items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-muted-foreground">
+                    {emptyMessage}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                result.items.map((course) => (
+                  <TableRow key={course.id}>
+                    <TableCell className="font-medium">{course.name}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {course.slug}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={course.is_active ? "success" : "neutral"}>
+                        {course.is_active ? "Ativo" : "Inativo"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{course.eduzz_product_id ?? "—"}</TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        render={<Link href={`/admin/cursos/${course.id}`} />}
+                      >
+                        Editar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <ListPagination
+          pathname="/admin/cursos"
+          result={result}
+          filters={{
+            q: q || undefined,
+            status: statusRaw,
+          }}
+        />
       </DataPanel>
     </>
   );

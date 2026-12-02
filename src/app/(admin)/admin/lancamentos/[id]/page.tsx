@@ -2,6 +2,10 @@ import { notFound } from "next/navigation";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
+import {
+  ListMobileCard,
+  ListMobileEmpty,
+} from "@/components/admin/list-mobile-card";
 import { PageHeader } from "@/components/admin/page-header";
 import { ReleaseForm } from "@/components/releases/release-form";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +27,7 @@ import {
 import {
   COMMUNICATION_STATUS_LABELS,
   COMMUNICATION_TYPE_LABELS,
+  CONTENT_TYPE_LABELS,
 } from "@/lib/releases/schemas";
 
 export default function ReleaseDetailPage({
@@ -59,34 +64,62 @@ async function ReleaseDetailContent({
       <section className="mb-8">
         <h3 className="mb-3 font-medium">Comunicações</h3>
         <DataPanel>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Agendada para</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {communications.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    {COMMUNICATION_TYPE_LABELS[item.communication_type]}
-                  </TableCell>
-                  <TableCell>
-                    {item.scheduled_at
-                      ? new Date(item.scheduled_at).toLocaleString("pt-BR")
-                      : "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {COMMUNICATION_STATUS_LABELS[item.status]}
-                    </Badge>
-                  </TableCell>
+          <div className="md:hidden">
+            {communications.length === 0 ? (
+              <ListMobileEmpty message="Nenhuma comunicação planejada." />
+            ) : (
+              <div className="divide-y divide-border-subtle">
+                {communications.map((item) => (
+                  <article key={item.id} className="space-y-2 px-3 py-3.5">
+                    <h4 className="text-sm font-medium text-foreground">
+                      {COMMUNICATION_TYPE_LABELS[item.communication_type]}
+                    </h4>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">
+                        {COMMUNICATION_STATUS_LABELS[item.status]}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {item.scheduled_at
+                          ? new Date(item.scheduled_at).toLocaleString("pt-BR")
+                          : "Sem data"}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Agendada para</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {communications.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      {COMMUNICATION_TYPE_LABELS[item.communication_type]}
+                    </TableCell>
+                    <TableCell>
+                      {item.scheduled_at
+                        ? new Date(item.scheduled_at).toLocaleString("pt-BR")
+                        : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {COMMUNICATION_STATUS_LABELS[item.status]}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </DataPanel>
       </section>
 
@@ -97,16 +130,34 @@ async function ReleaseDetailContent({
             Nenhum conteúdo vinculado. Cadastre em Conteúdos.
           </p>
         ) : (
-          <ul className="space-y-2 text-sm">
-            {contents.map((content) => (
-              <li key={content.id}>
-                {content.title}{" "}
-                <span className="text-muted-foreground">
-                  ({content.content_type})
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="md:hidden">
+              <DataPanel>
+                <div className="divide-y divide-border-subtle">
+                  {contents.map((content) => (
+                    <ListMobileCard
+                      key={content.id}
+                      title={content.title}
+                      subtitle={CONTENT_TYPE_LABELS[content.content_type]}
+                      href={content.content_url}
+                      actionLabel="Abrir link"
+                      external
+                    />
+                  ))}
+                </div>
+              </DataPanel>
+            </div>
+            <ul className="hidden space-y-2 text-sm md:block">
+              {contents.map((content) => (
+                <li key={content.id}>
+                  {content.title}{" "}
+                  <span className="text-muted-foreground">
+                    ({CONTENT_TYPE_LABELS[content.content_type]})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 

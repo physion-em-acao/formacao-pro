@@ -3,6 +3,10 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import {
+  ListMobileCard,
+  ListMobileEmpty,
+} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -59,7 +63,12 @@ async function StudentsContent({
   const pageSize = parsePageSize(params.pageSize);
 
   const result = await listStudentsPaged({ q, status, page, pageSize });
-  const hasActiveFilters = Boolean(q || status || pageSize !== DEFAULT_PAGE_SIZE);
+  const hasActiveFilters = Boolean(
+    q || status || pageSize !== DEFAULT_PAGE_SIZE,
+  );
+  const emptyMessage = hasActiveFilters
+    ? "Nenhum aluno encontrado com esses filtros."
+    : "Nenhum aluno cadastrado.";
 
   return (
     <>
@@ -95,60 +104,97 @@ async function StudentsContent({
       />
 
       <DataPanel>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead>E-mail</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>E-mail marketing</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {result.items.length === 0 ? (
+        <div className="md:hidden">
+          {result.items.length === 0 ? (
+            <ListMobileEmpty message={emptyMessage} />
+          ) : (
+            <div className="divide-y divide-border-subtle">
+              {result.items.map((student) => (
+                <ListMobileCard
+                  key={student.id}
+                  title={student.full_name}
+                  subtitle={student.email}
+                  href={`/admin/alunos/${student.id}`}
+                  meta={
+                    <>
+                      <Badge
+                        variant={
+                          student.status === "active" ? "success" : "neutral"
+                        }
+                      >
+                        {STUDENT_STATUS_LABELS[student.status]}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        E-mail marketing:{" "}
+                        {student.email_opt_in && !student.unsubscribed_at
+                          ? "Sim"
+                          : "Não"}
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="text-muted-foreground">
-                  {hasActiveFilters
-                    ? "Nenhum aluno encontrado com esses filtros."
-                    : "Nenhum aluno cadastrado."}
-                </TableCell>
+                <TableHead>Nome</TableHead>
+                <TableHead>E-mail</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>E-mail marketing</TableHead>
+                <TableHead />
               </TableRow>
-            ) : (
-              result.items.map((student) => (
-                <TableRow key={student.id}>
-                  <TableCell className="font-medium">{student.full_name}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {student.email}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        student.status === "active" ? "success" : "neutral"
-                      }
-                    >
-                      {STUDENT_STATUS_LABELS[student.status]}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {student.email_opt_in && !student.unsubscribed_at
-                      ? "Sim"
-                      : "Não"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      render={<Link href={`/admin/alunos/${student.id}`} />}
-                    >
-                      Editar
-                    </Button>
+            </TableHeader>
+            <TableBody>
+              {result.items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-muted-foreground">
+                    {emptyMessage}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                result.items.map((student) => (
+                  <TableRow key={student.id}>
+                    <TableCell className="font-medium">
+                      {student.full_name}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {student.email}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          student.status === "active" ? "success" : "neutral"
+                        }
+                      >
+                        {STUDENT_STATUS_LABELS[student.status]}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {student.email_opt_in && !student.unsubscribed_at
+                        ? "Sim"
+                        : "Não"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        render={<Link href={`/admin/alunos/${student.id}`} />}
+                      >
+                        Editar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
         <ListPagination
           pathname="/admin/alunos"
           result={result}

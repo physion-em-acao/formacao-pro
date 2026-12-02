@@ -2,6 +2,12 @@ import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
+import { ListFilters } from "@/components/admin/list-filters";
+import {
+  ListMobileCard,
+  ListMobileEmpty,
+} from "@/components/admin/list-mobile-card";
+import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,10 +19,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DEFAULT_PAGE_SIZE,
+  parseOptionalString,
+  parsePage,
+  parsePageSize,
+  parseSearchQuery,
+} from "@/lib/admin/list-params";
 import { requirePermission } from "@/lib/auth/session";
 import { listCourses } from "@/lib/records/courses/queries";
-import { listMonthlyReleases } from "@/lib/releases/queries";
-import { RELEASE_STATUS_LABELS } from "@/lib/releases/schemas";
+import { listMonthlyReleasesPaged } from "@/lib/releases/queries";
+import {
+  RELEASE_STATUS_LABELS,
+  type MonthlyReleaseFormInput,
+} from "@/lib/releases/schemas";
+
+const RELEASE_STATUSES = Object.keys(
+  RELEASE_STATUS_LABELS,
+) as Array<MonthlyReleaseFormInput["status"]>;
 
 export default function MonthlyReleasesPage({
   searchParams,
@@ -33,11 +53,27 @@ async function MonthlyReleasesContent({
 }: Pick<PageProps<"/admin/lancamentos">, "searchParams">) {
   await requirePermission("records:view");
   const params = await searchParams;
-  const courseId = typeof params.curso === "string" ? params.curso : undefined;
-  const [releases, courses] = await Promise.all([
-    listMonthlyReleases({ courseId }),
+  const q = parseSearchQuery(params.q);
+  const courseId = parseOptionalString(params.curso);
+  const statusRaw = parseOptionalString(params.status);
+  const status = RELEASE_STATUSES.includes(
+    statusRaw as MonthlyReleaseFormInput["status"],
+  )
+    ? (statusRaw as MonthlyReleaseFormInput["status"])
+    : undefined;
+  const page = parsePage(params.page);
+  const pageSize = parsePageSize(params.pageSize);
+
+  const [result, courses] = await Promise.all([
+    listMonthlyReleasesPaged({ q, courseId, status, page, pageSize }),
     listCourses(),
   ]);
+  const hasActiveFilters = Boolean(
+    q || courseId || status || pageSize !== DEFAULT_PAGE_SIZE,
+  );
+  const emptyMessage = hasActiveFilters
+    ? "Nenhum lançamento encontrado com esses filtros."
+    : "Nenhum lançamento cadastrado.";
 
   return (
     <>
@@ -51,71 +87,128 @@ async function MonthlyReleasesContent({
         }
       />
 
-      <form className="mb-4 flex flex-wrap gap-2">
-        <select
-          name="curso"
-          defaultValue={courseId ?? ""}
-          className="h-10 rounded-2xl border border-input bg-surface px-3 text-sm text-foreground"
-        >
-          <option value="">Todos os cursos</option>
-          {courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {course.name}
-            </option>
-          ))}
-        </select>
-        <Button type="submit" variant="secondary">
-          Filtrar
-        </Button>
-      </form>
+      <ListFilters
+        action="/admin/lancamentos"
+        clearHref="/admin/lancamentos"
+        search={{
+          defaultValue: q,
+          placeholder: "Tema ou professor",
+        }}
+        selects={[
+          {
+            name: "curso",
+            label: "Curso",
+            defaultValue: courseId,
+            emptyLabel: "Todos os cursos",
+            options: courses.map((course) => ({
+              value: course.id,
+              label: course.name,
+            })),
+          },
+          {
+            name: "status",
+            label: "Status",
+            defaultValue: status,
+            emptyLabel: "Todos os status",
+            options: RELEASE_STATUSES.map((value) => ({
+              value,
+              label: RELEASE_STATUS_LABELS[value],
+            })),
+          },
+        ]}
+        pageSize={pageSize}
+        hasActiveFilters={hasActiveFilters}
+      />
 
       <DataPanel>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Tema</TableHead>
-              <TableHead>Curso</TableHead>
-              <TableHead>Live</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {releases.length === 0 ? (
+        <div className="md:hidden">
+          {result.items.length === 0 ? (
+            <ListMobileEmpty message={emptyMessage} />
+          ) : (
+            <div className="divide-y divide-border-subtle">
+              {result.items.map((release) => (
+                <ListMobileCard
+                  key={release.id}
+                  title={release.title}
+                  subtitle={release.course?.name ?? "—"}
+                  href={`/admin/lancamentos/${release.id}`}
+                  actionLabel="Abrir"
+                  meta={
+                    <>
+                      <Badge variant="secondary">
+                        {RELEASE_STATUS_LABELS[release.status]}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(release.live_at).toLocaleString("pt-BR")}
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="text-muted-foreground">
-                  Nenhum lançamento cadastrado.
-                </TableCell>
+                <TableHead>Tema</TableHead>
+                <TableHead>Curso</TableHead>
+                <TableHead>Live</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead />
               </TableRow>
-            ) : (
-              releases.map((release) => (
-                <TableRow key={release.id}>
-                  <TableCell className="font-medium">{release.title}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {release.course?.name ?? "—"}
-                  </TableCell>
-                  <TableCell>
-                    {new Date(release.live_at).toLocaleString("pt-BR")}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {RELEASE_STATUS_LABELS[release.status]}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      render={<Link href={`/admin/lancamentos/${release.id}`} />}
-                    >
-                      Abrir
-                    </Button>
+            </TableHeader>
+            <TableBody>
+              {result.items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-muted-foreground">
+                    {emptyMessage}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                result.items.map((release) => (
+                  <TableRow key={release.id}>
+                    <TableCell className="font-medium">{release.title}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {release.course?.name ?? "—"}
+                    </TableCell>
+                    <TableCell>
+                      {new Date(release.live_at).toLocaleString("pt-BR")}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {RELEASE_STATUS_LABELS[release.status]}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        render={
+                          <Link href={`/admin/lancamentos/${release.id}`} />
+                        }
+                      >
+                        Abrir
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <ListPagination
+          pathname="/admin/lancamentos"
+          result={result}
+          filters={{
+            q: q || undefined,
+            curso: courseId,
+            status,
+          }}
+        />
       </DataPanel>
     </>
   );

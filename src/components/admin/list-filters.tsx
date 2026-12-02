@@ -41,11 +41,14 @@ export function ListFilters({
     <form
       action={action}
       method="get"
-      className="mb-4 flex flex-col gap-3 rounded-2xl border border-border-subtle bg-card/60 p-3 sm:flex-row sm:flex-wrap sm:items-end"
+      className="mb-4 grid gap-3 rounded-2xl border border-border-subtle bg-card/60 p-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end"
     >
       {search ? (
-        <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
-          <label htmlFor={search.name ?? "q"} className="text-xs text-muted-foreground">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:min-w-[220px] lg:flex-1">
+          <label
+            htmlFor={search.name ?? "q"}
+            className="text-xs text-muted-foreground"
+          >
             Buscar
           </label>
           <Input
@@ -53,13 +56,14 @@ export function ListFilters({
             name={search.name ?? "q"}
             defaultValue={search.defaultValue ?? ""}
             placeholder={search.placeholder ?? "Nome ou e-mail"}
-            className="h-10 rounded-2xl bg-surface"
+            enterKeyHint="search"
+            className="h-11 rounded-2xl bg-surface text-base md:h-10 md:text-sm"
           />
         </div>
       ) : null}
 
       {selects.map((select) => (
-        <div key={select.name} className="flex min-w-[160px] flex-col gap-1.5">
+        <div key={select.name} className="flex min-w-0 flex-col gap-1.5 lg:min-w-[160px]">
           <label htmlFor={select.name} className="text-xs text-muted-foreground">
             {select.label}
           </label>
@@ -67,7 +71,7 @@ export function ListFilters({
             id={select.name}
             name={select.name}
             defaultValue={select.defaultValue ?? ""}
-            className={nativeSelectClassName}
+            className={`${nativeSelectClassName} h-11 text-base md:h-10 md:text-sm`}
           >
             <option value="">{select.emptyLabel}</option>
             {select.options.map((option) => (
@@ -79,7 +83,7 @@ export function ListFilters({
         </div>
       ))}
 
-      <div className="flex min-w-[120px] flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5 lg:min-w-[120px]">
         <label htmlFor="pageSize" className="text-xs text-muted-foreground">
           Por página
         </label>
@@ -87,7 +91,7 @@ export function ListFilters({
           id="pageSize"
           name="pageSize"
           defaultValue={String(pageSize)}
-          className={nativeSelectClassName}
+          className={`${nativeSelectClassName} h-11 text-base md:h-10 md:text-sm`}
         >
           {PAGE_SIZE_OPTIONS.map((size) => (
             <option key={size} value={size}>
@@ -97,12 +101,16 @@ export function ListFilters({
         </select>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Button type="submit" variant="secondary">
+      <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-center lg:ml-auto">
+        <Button type="submit" variant="secondary" className="h-11 w-full sm:w-auto md:h-8">
           Filtrar
         </Button>
         {hasActiveFilters ? (
-          <Button variant="ghost" size="sm" render={<Link href={clearHref} />}>
+          <Button
+            variant="ghost"
+            className="h-11 w-full sm:w-auto md:h-8"
+            render={<Link href={clearHref} />}
+          >
             Limpar
           </Button>
         ) : null}

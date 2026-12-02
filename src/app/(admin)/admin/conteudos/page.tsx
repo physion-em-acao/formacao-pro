@@ -2,6 +2,12 @@ import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
+import { ListFilters } from "@/components/admin/list-filters";
+import {
+  ListMobileCard,
+  ListMobileEmpty,
+} from "@/components/admin/list-mobile-card";
+import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,20 +18,58 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DEFAULT_PAGE_SIZE,
+  parseOptionalString,
+  parsePage,
+  parsePageSize,
+  parseSearchQuery,
+} from "@/lib/admin/list-params";
 import { requirePermission } from "@/lib/auth/session";
-import { listReleaseContents } from "@/lib/releases/queries";
+import { listReleaseContentsPaged } from "@/lib/releases/queries";
+import { CONTENT_TYPE_LABELS } from "@/lib/releases/schemas";
 
-export default function ContentsPage() {
+const CONTENT_TYPES = Object.keys(
+  CONTENT_TYPE_LABELS,
+) as Array<keyof typeof CONTENT_TYPE_LABELS>;
+
+export default function ContentsPage({
+  searchParams,
+}: PageProps<"/admin/conteudos">) {
   return (
     <AdminRoute>
-      <ContentsContent />
+      <ContentsContent searchParams={searchParams} />
     </AdminRoute>
   );
 }
 
-async function ContentsContent() {
+async function ContentsContent({
+  searchParams,
+}: Pick<PageProps<"/admin/conteudos">, "searchParams">) {
   await requirePermission("records:view");
-  const contents = await listReleaseContents();
+  const params = await searchParams;
+  const q = parseSearchQuery(params.q);
+  const typeRaw = parseOptionalString(params.tipo);
+  const contentType = CONTENT_TYPES.includes(
+    typeRaw as keyof typeof CONTENT_TYPE_LABELS,
+  )
+    ? (typeRaw as keyof typeof CONTENT_TYPE_LABELS)
+    : undefined;
+  const page = parsePage(params.page);
+  const pageSize = parsePageSize(params.pageSize);
+
+  const result = await listReleaseContentsPaged({
+    q,
+    contentType,
+    page,
+    pageSize,
+  });
+  const hasActiveFilters = Boolean(
+    q || contentType || pageSize !== DEFAULT_PAGE_SIZE,
+  );
+  const emptyMessage = hasActiveFilters
+    ? "Nenhum conteúdo encontrado com esses filtros."
+    : "Nenhum conteúdo cadastrado.";
 
   return (
     <>
@@ -39,49 +83,108 @@ async function ContentsContent() {
         }
       />
 
+      <ListFilters
+        action="/admin/conteudos"
+        clearHref="/admin/conteudos"
+        search={{
+          defaultValue: q,
+          placeholder: "Título ou URL",
+        }}
+        selects={[
+          {
+            name: "tipo",
+            label: "Tipo",
+            defaultValue: contentType,
+            emptyLabel: "Todos os tipos",
+            options: CONTENT_TYPES.map((value) => ({
+              value,
+              label: CONTENT_TYPE_LABELS[value],
+            })),
+          },
+        ]}
+        pageSize={pageSize}
+        hasActiveFilters={hasActiveFilters}
+      />
+
       <DataPanel>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Título</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead>Lançamento</TableHead>
-              <TableHead>URL</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {contents.length === 0 ? (
+        <div className="md:hidden">
+          {result.items.length === 0 ? (
+            <ListMobileEmpty message={emptyMessage} />
+          ) : (
+            <div className="divide-y divide-border-subtle">
+              {result.items.map((content) => (
+                <ListMobileCard
+                  key={content.id}
+                  title={content.title}
+                  subtitle={
+                    content.monthly_release?.title ?? "Sem lançamento"
+                  }
+                  href={content.content_url}
+                  actionLabel="Abrir link"
+                  external
+                  meta={
+                    <span className="text-xs text-muted-foreground">
+                      {CONTENT_TYPE_LABELS[content.content_type]}
+                    </span>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={4} className="text-muted-foreground">
-                  Nenhum conteúdo cadastrado.
-                </TableCell>
+                <TableHead>Título</TableHead>
+                <TableHead>Tipo</TableHead>
+                <TableHead>Lançamento</TableHead>
+                <TableHead>URL</TableHead>
               </TableRow>
-            ) : (
-              contents.map((content) => (
-                <TableRow key={content.id}>
-                  <TableCell className="font-medium">{content.title}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {content.content_type}
-                  </TableCell>
-                  <TableCell>
-                    {(content.monthly_release as { title?: string } | null)
-                      ?.title ?? "—"}
-                  </TableCell>
-                  <TableCell className="max-w-xs truncate">
-                    <a
-                      href={content.content_url}
-                      className="underline underline-offset-4"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {content.content_url}
-                    </a>
+            </TableHeader>
+            <TableBody>
+              {result.items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-muted-foreground">
+                    {emptyMessage}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                result.items.map((content) => (
+                  <TableRow key={content.id}>
+                    <TableCell className="font-medium">{content.title}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {CONTENT_TYPE_LABELS[content.content_type]}
+                    </TableCell>
+                    <TableCell>
+                      {content.monthly_release?.title ?? "—"}
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate">
+                      <a
+                        href={content.content_url}
+                        className="underline underline-offset-4"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {content.content_url}
+                      </a>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <ListPagination
+          pathname="/admin/conteudos"
+          result={result}
+          filters={{
+            q: q || undefined,
+            tipo: contentType,
+          }}
+        />
       </DataPanel>
     </>
   );

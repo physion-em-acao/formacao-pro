@@ -3,6 +3,10 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import {
+  ListMobileCard,
+  ListMobileEmpty,
+} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -67,6 +71,9 @@ async function EnrollmentsContent({
   const hasActiveFilters = Boolean(
     q || status || courseId || pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyMessage = hasActiveFilters
+    ? "Nenhuma matrícula encontrada com esses filtros."
+    : "Nenhuma matrícula cadastrada.";
 
   return (
     <>
@@ -114,60 +121,98 @@ async function EnrollmentsContent({
       />
 
       <DataPanel>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Aluno</TableHead>
-              <TableHead>Curso</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Matriculado em</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {result.items.length === 0 ? (
+        <div className="md:hidden">
+          {result.items.length === 0 ? (
+            <ListMobileEmpty message={emptyMessage} />
+          ) : (
+            <div className="divide-y divide-border-subtle">
+              {result.items.map((enrollment) => (
+                <ListMobileCard
+                  key={enrollment.id}
+                  title={enrollment.student?.full_name ?? "—"}
+                  subtitle={enrollment.course?.name ?? "—"}
+                  href={`/admin/matriculas/${enrollment.id}`}
+                  meta={
+                    <>
+                      <Badge
+                        variant={
+                          enrollment.status === "active" ? "success" : "neutral"
+                        }
+                      >
+                        {ENROLLMENT_STATUS_LABELS[enrollment.status]}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(enrollment.enrolled_at).toLocaleDateString(
+                          "pt-BR",
+                        )}
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="text-muted-foreground">
-                  {hasActiveFilters
-                    ? "Nenhuma matrícula encontrada com esses filtros."
-                    : "Nenhuma matrícula cadastrada."}
-                </TableCell>
+                <TableHead>Aluno</TableHead>
+                <TableHead>Curso</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Matriculado em</TableHead>
+                <TableHead />
               </TableRow>
-            ) : (
-              result.items.map((enrollment) => (
-                <TableRow key={enrollment.id}>
-                  <TableCell className="font-medium">
-                    {enrollment.student?.full_name ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {enrollment.course?.name ?? "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        enrollment.status === "active" ? "success" : "neutral"
-                      }
-                    >
-                      {ENROLLMENT_STATUS_LABELS[enrollment.status]}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {new Date(enrollment.enrolled_at).toLocaleDateString("pt-BR")}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      render={<Link href={`/admin/matriculas/${enrollment.id}`} />}
-                    >
-                      Editar
-                    </Button>
+            </TableHeader>
+            <TableBody>
+              {result.items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-muted-foreground">
+                    {emptyMessage}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                result.items.map((enrollment) => (
+                  <TableRow key={enrollment.id}>
+                    <TableCell className="font-medium">
+                      {enrollment.student?.full_name ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {enrollment.course?.name ?? "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          enrollment.status === "active" ? "success" : "neutral"
+                        }
+                      >
+                        {ENROLLMENT_STATUS_LABELS[enrollment.status]}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {new Date(enrollment.enrolled_at).toLocaleDateString(
+                        "pt-BR",
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        render={
+                          <Link href={`/admin/matriculas/${enrollment.id}`} />
+                        }
+                      >
+                        Editar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
         <ListPagination
           pathname="/admin/matriculas"
           result={result}

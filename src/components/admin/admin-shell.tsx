@@ -84,7 +84,7 @@ function AdminShellInner({ sidebar, children }: AdminShellProps) {
         {sidebar}
       </aside>
 
-      <main className="min-w-0 flex-1 p-5 md:p-8">{children}</main>
+      <main className="min-w-0 flex-1 px-3 py-4 sm:p-5 md:p-8">{children}</main>
     </div>
   );
 }

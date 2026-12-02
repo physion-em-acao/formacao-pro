@@ -51,21 +51,22 @@ export function RulesForm({ rules }: RulesFormProps) {
                 type="number"
                 min={0}
                 defaultValue={rule.days_before_live ?? 0}
+                className="h-11 text-base md:h-8 md:text-sm"
               />
             </div>
           )}
-          <label className="mt-4 flex items-center gap-2 text-sm">
+          <label className="mt-4 flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
               name="enabled"
               defaultChecked={rule.enabled}
-              className="size-4 rounded border-input"
+              className="size-5 rounded border-input md:size-4"
             />
             Regra ativa
           </label>
           <Button
             type="submit"
-            className="mt-4 w-full sm:ml-auto sm:w-auto"
+            className="mt-4 h-11 w-full sm:ml-auto sm:h-8 sm:w-auto"
             disabled={pending}
           >
             Salvar

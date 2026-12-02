@@ -9,7 +9,10 @@ import {
 
 interface ListPaginationProps {
   pathname: string;
-  result: Pick<PaginatedResult<unknown>, "page" | "pageSize" | "total" | "totalPages">;
+  result: Pick<
+    PaginatedResult<unknown>,
+    "page" | "pageSize" | "total" | "totalPages"
+  >;
   filters?: Record<string, string | undefined>;
 }
 
@@ -44,27 +47,41 @@ export function ListPagination({
       : null;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-muted-foreground">
-        Mostrando {from}–{to} de {total}
-        {totalPages > 1 ? ` · Página ${page} de ${totalPages}` : null}
+    <div className="flex flex-col gap-3 border-t border-border-subtle px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+      <p className="text-center text-xs text-muted-foreground sm:text-left">
+        <span className="sm:hidden">
+          {from}–{to} de {total}
+          {totalPages > 1 ? ` · ${page}/${totalPages}` : null}
+        </span>
+        <span className="hidden sm:inline">
+          Mostrando {from}–{to} de {total}
+          {totalPages > 1 ? ` · Página ${page} de ${totalPages}` : null}
+        </span>
       </p>
-      <div className="flex items-center gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
         {prevHref ? (
-          <Button variant="secondary" size="sm" render={<Link href={prevHref} />}>
+          <Button
+            variant="secondary"
+            className="h-11 w-full sm:h-8 sm:w-auto"
+            render={<Link href={prevHref} />}
+          >
             Anterior
           </Button>
         ) : (
-          <Button variant="secondary" size="sm" disabled>
+          <Button variant="secondary" className="h-11 w-full sm:h-8 sm:w-auto" disabled>
             Anterior
           </Button>
         )}
         {nextHref ? (
-          <Button variant="secondary" size="sm" render={<Link href={nextHref} />}>
+          <Button
+            variant="secondary"
+            className="h-11 w-full sm:h-8 sm:w-auto"
+            render={<Link href={nextHref} />}
+          >
             Próxima
           </Button>
         ) : (
-          <Button variant="secondary" size="sm" disabled>
+          <Button variant="secondary" className="h-11 w-full sm:h-8 sm:w-auto" disabled>
             Próxima
           </Button>
         )}

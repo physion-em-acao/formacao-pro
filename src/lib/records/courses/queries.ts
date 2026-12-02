@@ -1,9 +1,23 @@
 import "server-only";
 
+import {
+  buildPaginatedResult,
+  DEFAULT_PAGE_SIZE,
+  ilikePattern,
+  pageRange,
+  type PaginatedResult,
+} from "@/lib/admin/list-params";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
 export type Course = Database["public"]["Tables"]["courses"]["Row"];
+
+export type ListCoursesParams = {
+  q?: string;
+  active?: boolean;
+  page?: number;
+  pageSize?: number;
+};
 
 export async function listCourses(): Promise<Course[]> {
   const supabase = await createClient();
@@ -17,6 +31,36 @@ export async function listCourses(): Promise<Course[]> {
   }
 
   return data ?? [];
+}
+
+export async function listCoursesPaged(
+  params: ListCoursesParams = {},
+): Promise<PaginatedResult<Course>> {
+  const page = params.page ?? 1;
+  const pageSize = params.pageSize ?? DEFAULT_PAGE_SIZE;
+  const { from, to } = pageRange(page, pageSize);
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("courses")
+    .select("*", { count: "exact" })
+    .order("name");
+
+  if (typeof params.active === "boolean") {
+    query = query.eq("is_active", params.active);
+  }
+
+  const q = params.q?.trim();
+  if (q) {
+    const pattern = ilikePattern(q);
+    query = query.or(
+      `name.ilike.${pattern},slug.ilike.${pattern},eduzz_product_id.ilike.${pattern}`,
+    );
+  }
+
+  const { data, error, count } = await query.range(from, to);
+  if (error) throw new Error(error.message);
+  return buildPaginatedResult(data ?? [], count ?? 0, page, pageSize);
 }
 
 export async function getCourse(id: string): Promise<Course | null> {

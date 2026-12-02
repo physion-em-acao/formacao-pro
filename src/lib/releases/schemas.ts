@@ -57,6 +57,14 @@ export const COMMUNICATION_TYPE_LABELS = {
   recording_available: "Gravação disponível",
 } as const;
 
+export const CONTENT_TYPE_LABELS = {
+  video: "Vídeo",
+  pdf: "PDF",
+  material: "Material",
+  link: "Link",
+  other: "Outro",
+} as const;
+
 export const COMMUNICATION_STATUS_LABELS = {
   planned: "Planejada",
   draft_created: "Rascunho criado",
