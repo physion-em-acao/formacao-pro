@@ -1,0 +1,197 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { recordAudit } from "@/lib/audit/record";
+import type { Database, EnrollmentStatus } from "@/types/database";
+
+import { listEduzzSales, type EduzzSaleListItem } from "./client";
+import { resolveOrCreateStudent } from "./students";
+import { upsertEnrollment } from "./enrollments";
+import type { EduzzNormalizedEvent } from "./types";
+
+function mapSaleStatus(status: string): EnrollmentStatus | null {
+  const normalized = status.toLowerCase();
+  if (normalized === "paid") return "active";
+  if (normalized === "canceled" || normalized === "cancelled") return "cancelled";
+  if (normalized === "refunded" || normalized === "waiting_refund") {
+    return normalized === "refunded" ? "cancelled" : "active";
+  }
+  if (normalized === "expired") return "expired";
+  if (
+    normalized === "open" ||
+    normalized === "waiting_payment" ||
+    normalized === "processing" ||
+    normalized === "recovering"
+  ) {
+    return "pending";
+  }
+  return null;
+}
+
+function saleToSyntheticEvent(sale: EduzzSaleListItem): EduzzNormalizedEvent {
+  return {
+    externalEventId: `reconcile:sale:${sale.id}`,
+    idempotencyKey: `reconcile:sale:${sale.id}`,
+    eventName: "reconcile.sale",
+    family: "invoice",
+    mappedStatus: mapSaleStatus(sale.status) ?? "ignored",
+    invoiceId: sale.id,
+    saleId: sale.id,
+    contractId: sale.contractId ? String(sale.contractId) : null,
+    transactionId: sale.id,
+    productIds: sale.product?.id ? [String(sale.product.id)] : [],
+    nutrorCourseHashes: [],
+    buyerId: sale.buyer?.id ? String(sale.buyer.id) : null,
+    buyerEmail: sale.buyer?.email?.toLowerCase() ?? null,
+    buyerName: sale.buyer?.name ?? null,
+    buyerPhone: sale.buyer?.phone ?? null,
+    contractReason: null,
+    contractStatus: null,
+    raw: sale as unknown as Record<string, unknown>,
+  };
+}
+
+export interface ReconcileReport {
+  checked: number;
+  missingEnrollments: number;
+  divergences: number;
+  synced: number;
+  skipped: number;
+  errors: string[];
+}
+
+/**
+ * Compara vendas oficiais (GET /myeduzz/v1/sales) com matrículas locais
+ * e corrige lacunas/divergências de status.
+ */
+export async function reconcileEduzzSales(
+  supabase: SupabaseClient<Database>,
+  params: { startDate: string; endDate: string; dryRun?: boolean },
+): Promise<ReconcileReport> {
+  const report: ReconcileReport = {
+    checked: 0,
+    missingEnrollments: 0,
+    divergences: 0,
+    synced: 0,
+    skipped: 0,
+    errors: [],
+  };
+
+  let page = 1;
+  let totalPages = 1;
+
+  while (page <= totalPages) {
+    const response = await listEduzzSales({
+      startDate: params.startDate,
+      endDate: params.endDate,
+      page,
+    });
+
+    totalPages = response.pages ?? 1;
+    const items = response.items ?? [];
+
+    for (const sale of items) {
+      report.checked += 1;
+      const status = mapSaleStatus(sale.status);
+      if (!status) {
+        report.skipped += 1;
+        continue;
+      }
+
+      const productId = sale.product?.id ? String(sale.product.id) : null;
+      if (!productId || !sale.buyer?.email) {
+        report.skipped += 1;
+        continue;
+      }
+
+      const { data: course } = await supabase
+        .from("courses")
+        .select("id")
+        .eq("eduzz_product_id", productId)
+        .maybeSingle();
+
+      if (!course) {
+        report.skipped += 1;
+        continue;
+      }
+
+      const { data: enrollment } = await supabase
+        .from("enrollments")
+        .select("id, status, student_id")
+        .eq("eduzz_sale_id", sale.id)
+        .maybeSingle();
+
+      const event = saleToSyntheticEvent(sale);
+
+      if (!enrollment) {
+        report.missingEnrollments += 1;
+        if (params.dryRun) continue;
+
+        try {
+          const student = await resolveOrCreateStudent(supabase, {
+            buyerId: event.buyerId,
+            email: event.buyerEmail,
+            fullName: event.buyerName,
+            phone: event.buyerPhone,
+          });
+          const upserted = await upsertEnrollment({
+            supabase,
+            studentId: student.id,
+            courseId: course.id,
+            status,
+            event,
+          });
+          report.synced += 1;
+          await recordAudit(supabase, {
+            actorId: null,
+            action: "eduzz.reconcile.enrollment_synced",
+            entityType: "enrollment",
+            entityId: upserted.id,
+            metadata: { saleId: sale.id, status, source: "missing" },
+          });
+        } catch (err) {
+          report.errors.push(
+            err instanceof Error ? err.message : `Erro na venda ${sale.id}`,
+          );
+        }
+        continue;
+      }
+
+      if (enrollment.status !== status) {
+        report.divergences += 1;
+        if (params.dryRun) continue;
+
+        try {
+          await upsertEnrollment({
+            supabase,
+            studentId: enrollment.student_id,
+            courseId: course.id,
+            status,
+            event,
+          });
+          report.synced += 1;
+          await recordAudit(supabase, {
+            actorId: null,
+            action: "eduzz.reconcile.status_fixed",
+            entityType: "enrollment",
+            entityId: enrollment.id,
+            metadata: {
+              saleId: sale.id,
+              from: enrollment.status,
+              to: status,
+            },
+          });
+        } catch (err) {
+          report.errors.push(
+            err instanceof Error ? err.message : `Erro na venda ${sale.id}`,
+          );
+        }
+      }
+    }
+
+    page += 1;
+  }
+
+  return report;
+}

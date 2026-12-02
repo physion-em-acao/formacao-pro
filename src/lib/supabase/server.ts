@@ -1,12 +1,14 @@
+import "server-only";
+
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
-import { assertSupabasePublicConfig } from "@/lib/env";
+import { requireSupabasePublicConfig } from "@/lib/env/public";
 import type { Database } from "@/types/database";
 
 export async function createClient() {
   const cookieStore = await cookies();
-  const { url, anonKey } = assertSupabasePublicConfig();
+  const { url, anonKey } = requireSupabasePublicConfig();
 
   return createServerClient<Database>(url, anonKey, {
     cookies: {
@@ -19,7 +21,7 @@ export async function createClient() {
             cookieStore.set(name, value, options);
           });
         } catch {
-          // setAll pode falhar em Server Components somente leitura.
+          // Server Components não podem gravar cookies; o Proxy renova a sessão.
         }
       },
     },

@@ -1,0 +1,135 @@
+"use client";
+
+import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { FormacaoProLogo } from "@/components/brand/formacao-pro-logo";
+import { Button } from "@/components/ui/button";
+import { signOut } from "@/lib/auth/actions";
+import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
+import { cn } from "@/lib/utils";
+
+import { useSidebar } from "./sidebar-context";
+import { SidebarNav } from "./sidebar-nav";
+
+interface SidebarPanelProps {
+  displayName: string;
+  allowedHrefs: string[];
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const sync = () => setIsDesktop(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  return isDesktop;
+}
+
+export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
+  const { collapsed, toggleCollapsed } = useSidebar();
+  const isDesktop = useIsDesktop();
+  const compact = collapsed && isDesktop;
+  const firstName = displayName.split(" ")[0];
+
+  return (
+    <div className="flex h-full flex-col">
+      <div
+        className={cn(
+          "flex flex-col gap-5 px-1 pt-1 pb-6",
+          compact ? "items-center" : "items-stretch",
+        )}
+      >
+        <div
+          className={cn(
+            "flex w-full items-center gap-2",
+            compact ? "flex-col" : "justify-between",
+          )}
+        >
+          <FormacaoProLogo
+            showWordmark={!compact}
+            className={cn(compact && "justify-center")}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="hidden text-muted-foreground md:inline-flex"
+            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+            aria-pressed={collapsed}
+            onClick={toggleCollapsed}
+          >
+            {collapsed ? (
+              <PanelLeftOpen
+                size={ICON_SIZE.sm}
+                strokeWidth={ICON_STROKE}
+                absoluteStrokeWidth
+              />
+            ) : (
+              <PanelLeftClose
+                size={ICON_SIZE.sm}
+                strokeWidth={ICON_STROKE}
+                absoluteStrokeWidth
+              />
+            )}
+          </Button>
+        </div>
+
+        <div className="flex flex-col items-center gap-2.5 text-center">
+          <div
+            aria-hidden
+            className={cn(
+              "flex items-center justify-center rounded-full border border-border-subtle bg-surface-elevated font-semibold text-primary shadow-[0_8px_20px_rgba(0,0,0,0.35)]",
+              compact ? "size-10 text-sm" : "size-16 text-lg",
+            )}
+            title={displayName}
+          >
+            {getInitials(displayName)}
+          </div>
+          {!compact ? (
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Bem-vindo de volta,</p>
+              <p className="truncate text-base font-semibold text-foreground">
+                {displayName.includes("@") ? firstName : displayName}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-0.5">
+        <SidebarNav allowedHrefs={allowedHrefs} collapsed={compact} />
+      </div>
+
+      <form action={signOut} className="mt-auto px-0.5 pt-4 pb-1">
+        <Button
+          type="submit"
+          variant="ghost"
+          title="Sair"
+          aria-label="Sair"
+          className={cn(
+            "h-auto w-full rounded-2xl font-normal text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+            compact
+              ? "justify-center px-0 py-3"
+              : "justify-start gap-3 px-3.5 py-3 text-[0.9375rem]",
+          )}
+        >
+          <LogOut size={ICON_SIZE.lg} strokeWidth={ICON_STROKE} absoluteStrokeWidth />
+          {!compact ? <span>Sair</span> : null}
+        </Button>
+      </form>
+    </div>
+  );
+}

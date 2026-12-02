@@ -1,15 +1,32 @@
-export interface EduzzWebhookPayload {
-  event: string;
-  transactionId: string;
-  productId: string;
-  buyerEmail: string;
-  buyerName: string;
-  buyerPhone?: string;
-  status: string;
+import type { EnrollmentStatus } from "@/types/database";
+
+export type EduzzEventFamily = "invoice" | "contract" | "members" | "unknown";
+
+export type EduzzMappedStatus = EnrollmentStatus | "ignored";
+
+export interface EduzzNormalizedEvent {
+  externalEventId: string;
+  idempotencyKey: string;
+  eventName: string;
+  family: EduzzEventFamily;
+  mappedStatus: EduzzMappedStatus;
+  invoiceId: string | null;
+  saleId: string | null;
+  contractId: string | null;
+  transactionId: string | null;
+  productIds: string[];
+  nutrorCourseHashes: string[];
+  buyerId: string | null;
+  buyerEmail: string | null;
+  buyerName: string | null;
+  buyerPhone: string | null;
+  contractReason: string | null;
+  contractStatus: string | null;
   raw: Record<string, unknown>;
 }
 
-export interface EduzzClientConfig {
-  apiKey: string;
-  webhookSecret?: string;
+export interface EduzzProcessResult {
+  status: "processed" | "ignored" | "duplicate" | "error";
+  detail: string;
+  enrollmentIds?: string[];
 }

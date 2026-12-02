@@ -1,53 +1,98 @@
-import Link from "next/link";
+"use client";
 
-import { adminNavItems } from "@/config/navigation";
+import { Menu, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { FormacaoProLogo } from "@/components/brand/formacao-pro-logo";
+import { Button } from "@/components/ui/button";
+import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
+import { cn } from "@/lib/utils";
+
+import { SidebarProvider, useSidebar } from "./sidebar-context";
 
 interface AdminShellProps {
+  sidebar: React.ReactNode;
   children: React.ReactNode;
-  title: string;
-  description?: string;
 }
 
-export function AdminShell({ children, title, description }: AdminShellProps) {
-  return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,#e8eef7,transparent_45%),linear-gradient(180deg,#f7f8fa_0%,#eef1f6_100%)] text-slate-900">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-4 py-6 md:flex-row md:px-8">
-        <aside className="w-full shrink-0 md:w-64">
-          <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-sm backdrop-blur">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              Formação Pro
-            </p>
-            <h1 className="mt-2 text-xl font-semibold text-slate-900">
-              Admin
-            </h1>
-            <nav className="mt-6 flex flex-col gap-1">
-              {adminNavItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="rounded-xl px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-        </aside>
+function AdminShellInner({ sidebar, children }: AdminShellProps) {
+  const pathname = usePathname();
+  const { collapsed } = useSidebar();
+  const [open, setOpen] = useState(false);
+  const [lastPathname, setLastPathname] = useState(pathname);
 
-        <main className="flex-1">
-          <header className="mb-6">
-            <h2 className="text-3xl font-semibold tracking-tight text-slate-950">
-              {title}
-            </h2>
-            {description ? (
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                {description}
-              </p>
-            ) : null}
-          </header>
-          {children}
-        </main>
-      </div>
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    if (open) setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-bg-primary md:flex-row">
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-border-subtle bg-sidebar px-4 py-3 md:hidden">
+        <FormacaoProLogo size="sm" href={null} />
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon-sm"
+          aria-label={open ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={open}
+          aria-controls="admin-sidebar"
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? (
+            <X size={ICON_SIZE.lg} strokeWidth={ICON_STROKE} absoluteStrokeWidth />
+          ) : (
+            <Menu size={ICON_SIZE.lg} strokeWidth={ICON_STROKE} absoluteStrokeWidth />
+          )}
+        </Button>
+      </header>
+
+      <div
+        className={cn(
+          "fixed inset-0 z-40 bg-black/70 transition-opacity duration-200 md:hidden",
+          open ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+        onClick={() => setOpen(false)}
+        aria-hidden={!open}
+      />
+
+      <aside
+        id="admin-sidebar"
+        data-collapsed={collapsed ? "true" : "false"}
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-sidebar px-3 py-4 transition-[width,transform] duration-200 md:sticky md:top-0 md:z-0 md:h-screen md:shrink-0 md:translate-x-0",
+          open ? "translate-x-0" : "-translate-x-full md:translate-x-0",
+          "w-[min(17.5rem,88vw)]",
+          collapsed ? "md:w-[4.75rem]" : "md:w-[16.5rem]",
+        )}
+      >
+        {sidebar}
+      </aside>
+
+      <main className="min-w-0 flex-1 p-5 md:p-8">{children}</main>
     </div>
+  );
+}
+
+export function AdminShell(props: AdminShellProps) {
+  return (
+    <SidebarProvider>
+      <AdminShellInner {...props} />
+    </SidebarProvider>
   );
 }

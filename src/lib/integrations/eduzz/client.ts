@@ -1,47 +1,112 @@
-import { getServerEnv } from "@/lib/env";
+import "server-only";
 
-import type { EduzzClientConfig, EduzzWebhookPayload } from "./types";
+import { getServerEnv } from "@/lib/env/server";
 
-export class EduzzClient {
-  constructor(private readonly config: EduzzClientConfig) {}
+const TOKEN_URL = "https://accounts-api.eduzz.com/oauth/token";
+const API_BASE = "https://api.eduzz.com";
 
-  static fromEnv() {
-    const env = getServerEnv();
-
-    if (!env.EDUZZ_API_KEY) {
-      throw new Error("EDUZZ_API_KEY não configurada.");
-    }
-
-    return new EduzzClient({
-      apiKey: env.EDUZZ_API_KEY,
-      webhookSecret: env.EDUZZ_WEBHOOK_SECRET,
-    });
-  }
-
-  isConfigured() {
-    return Boolean(this.config.apiKey);
-  }
-
-  /**
-   * Stub tipado para normalização de webhooks Eduzz.
-   * A implementação real entra na fase de integrações.
-   */
-  normalizeWebhook(payload: Record<string, unknown>): EduzzWebhookPayload {
-    return {
-      event: String(payload.event ?? "unknown"),
-      transactionId: String(payload.transaction_id ?? payload.trans_cod ?? ""),
-      productId: String(payload.product_id ?? payload.pro_cod ?? ""),
-      buyerEmail: String(payload.buyer_email ?? payload.cus_email ?? ""),
-      buyerName: String(payload.buyer_name ?? payload.cus_name ?? ""),
-      buyerPhone: payload.buyer_phone
-        ? String(payload.buyer_phone)
-        : undefined,
-      status: String(payload.status ?? "unknown"),
-      raw: payload,
-    };
-  }
+export interface EduzzAccessToken {
+  access_token: string;
+  token_type: string;
+  scope?: string;
 }
 
-export function isEduzzConfigured() {
-  return Boolean(getServerEnv().EDUZZ_API_KEY);
+export interface EduzzSaleListItem {
+  id: string;
+  contractId?: string | null;
+  status: string;
+  paidAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  product?: { id?: string; name?: string; sku?: string | null };
+  buyer?: {
+    id?: string;
+    name?: string;
+    email?: string;
+    phone?: string;
+  };
+}
+
+export interface EduzzSalesListResponse {
+  pages?: number;
+  page?: number;
+  itemsPerPage?: number;
+  totalItems?: number;
+  items: EduzzSaleListItem[];
+}
+
+/**
+ * Token server-to-server (client_credentials) ou token pessoal (EDUZZ_API_KEY).
+ * @see https://developers.eduzz.com/docs/api/app-token
+ */
+export async function getEduzzAccessToken(): Promise<string> {
+  const env = getServerEnv();
+
+  if (env.EDUZZ_API_KEY) {
+    return env.EDUZZ_API_KEY;
+  }
+
+  if (!env.EDUZZ_CLIENT_ID || !env.EDUZZ_CLIENT_SECRET) {
+    throw new Error(
+      "Configure EDUZZ_CLIENT_ID/EDUZZ_CLIENT_SECRET ou EDUZZ_API_KEY.",
+    );
+  }
+
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      grant_type: "client_credentials",
+      client_id: env.EDUZZ_CLIENT_ID,
+      client_secret: env.EDUZZ_CLIENT_SECRET,
+    }),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Falha OAuth Eduzz (${response.status}): ${body}`);
+  }
+
+  const json = (await response.json()) as EduzzAccessToken;
+  if (!json.access_token) {
+    throw new Error("Resposta OAuth Eduzz sem access_token.");
+  }
+
+  return json.access_token;
+}
+
+/** GET /myeduzz/v1/sales — escopo myeduzz_sales_read */
+export async function listEduzzSales(params: {
+  startDate: string;
+  endDate: string;
+  page?: number;
+  status?: string;
+  accessToken?: string;
+}): Promise<EduzzSalesListResponse> {
+  const token = params.accessToken ?? (await getEduzzAccessToken());
+  const url = new URL(`${API_BASE}/myeduzz/v1/sales`);
+  url.searchParams.set("startDate", params.startDate);
+  url.searchParams.set("endDate", params.endDate);
+  if (params.page) url.searchParams.set("page", String(params.page));
+  if (params.status) url.searchParams.set("status", params.status);
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      accept: "application/json",
+      authorization: `bearer ${token}`,
+    },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Falha ao listar vendas Eduzz (${response.status}): ${body}`);
+  }
+
+  return (await response.json()) as EduzzSalesListResponse;
 }

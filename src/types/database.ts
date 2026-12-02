@@ -1,6 +1,6 @@
 /**
- * Tipagem base do banco. Será substituída/gerada via Supabase CLI
- * (`supabase gen types typescript`) quando o schema estiver estável.
+ * Espelho manual do schema em `supabase/migrations`.
+ * Atualizar junto com cada migration até a CLI gerar os tipos.
  */
 export type Json =
   | string
@@ -10,25 +10,130 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
+export type AppRole = "owner" | "admin" | "operator";
+export type StudentStatus = "active" | "inactive";
+export type EnrollmentStatus =
+  | "pending"
+  | "active"
+  | "cancelled"
+  | "completed"
+  | "expired";
+export type WebhookEventStatus =
+  | "received"
+  | "processed"
+  | "ignored"
+  | "error";
+export type MonthlyReleaseStatus =
+  | "planned"
+  | "announced"
+  | "live_scheduled"
+  | "live_completed"
+  | "recording_pending"
+  | "published"
+  | "canceled";
+export type CommunicationType =
+  | "theme_announcement"
+  | "syllabus_announcement"
+  | "live_invitation"
+  | "recording_available";
+export type ReleaseCommunicationStatus =
+  | "planned"
+  | "draft_created"
+  | "awaiting_approval"
+  | "sent"
+  | "canceled"
+  | "error"
+  | "needs_admin_decision";
+export type ReleaseContentType =
+  | "video"
+  | "pdf"
+  | "material"
+  | "link"
+  | "other";
+export type CampaignStatus =
+  | "planned"
+  | "draft_created"
+  | "awaiting_approval"
+  | "sent"
+  | "canceled"
+  | "error";
+
+type Timestamps = {
+  created_at: string;
+  updated_at: string;
+};
+
 export interface Database {
   public: {
     Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          email: string;
+          full_name: string | null;
+          role: AppRole;
+          is_active: boolean;
+        } & Timestamps;
+        Insert: {
+          id: string;
+          email: string;
+          full_name?: string | null;
+          role?: AppRole;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["profiles"]["Insert"]>;
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          action: string;
+          entity_type: string;
+          entity_id: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          action: string;
+          entity_type: string;
+          entity_id?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
       students: {
         Row: {
           id: string;
           full_name: string;
           email: string;
           phone: string | null;
+          status: StudentStatus;
+          email_opt_in: boolean;
+          whatsapp_opt_in: boolean;
+          unsubscribed_at: string | null;
+          email_bounced_at: string | null;
           eduzz_buyer_id: string | null;
-          created_at: string;
-          updated_at: string;
-        };
+          notes: string | null;
+        } & Timestamps;
         Insert: {
           id?: string;
           full_name: string;
           email: string;
           phone?: string | null;
+          status?: StudentStatus;
+          email_opt_in?: boolean;
+          whatsapp_opt_in?: boolean;
+          unsubscribed_at?: string | null;
+          email_bounced_at?: string | null;
           eduzz_buyer_id?: string | null;
+          notes?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -43,9 +148,8 @@ export interface Database {
           description: string | null;
           is_active: boolean;
           eduzz_product_id: string | null;
-          created_at: string;
-          updated_at: string;
-        };
+          nutror_course_hash: string | null;
+        } & Timestamps;
         Insert: {
           id?: string;
           name: string;
@@ -53,6 +157,7 @@ export interface Database {
           description?: string | null;
           is_active?: boolean;
           eduzz_product_id?: string | null;
+          nutror_course_hash?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -64,21 +169,27 @@ export interface Database {
           id: string;
           student_id: string;
           course_id: string;
-          status: string;
+          status: EnrollmentStatus;
           enrolled_at: string;
           expires_at: string | null;
+          cancelled_at: string | null;
           eduzz_transaction_id: string | null;
-          created_at: string;
-          updated_at: string;
-        };
+          eduzz_invoice_id: string | null;
+          eduzz_contract_id: string | null;
+          eduzz_sale_id: string | null;
+        } & Timestamps;
         Insert: {
           id?: string;
           student_id: string;
           course_id: string;
-          status?: string;
+          status?: EnrollmentStatus;
           enrolled_at?: string;
           expires_at?: string | null;
+          cancelled_at?: string | null;
           eduzz_transaction_id?: string | null;
+          eduzz_invoice_id?: string | null;
+          eduzz_contract_id?: string | null;
+          eduzz_sale_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -100,184 +211,268 @@ export interface Database {
           },
         ];
       };
-      live_calendars: {
+      webhook_events: {
         Row: {
           id: string;
-          course_id: string;
-          name: string;
-          timezone: string;
+          provider: string;
+          external_event_id: string | null;
+          idempotency_key: string;
+          event_name: string | null;
+          payload: Json;
+          status: WebhookEventStatus;
+          error_message: string | null;
+          processed_at: string | null;
           created_at: string;
-          updated_at: string;
         };
         Insert: {
           id?: string;
-          course_id: string;
-          name: string;
-          timezone?: string;
+          provider: string;
+          external_event_id?: string | null;
+          idempotency_key: string;
+          event_name?: string | null;
+          payload: Json;
+          status?: WebhookEventStatus;
+          error_message?: string | null;
+          processed_at?: string | null;
           created_at?: string;
-          updated_at?: string;
         };
-        Update: Partial<Database["public"]["Tables"]["live_calendars"]["Insert"]>;
-        Relationships: [
-          {
-            foreignKeyName: "live_calendars_course_id_fkey";
-            columns: ["course_id"];
-            isOneToOne: false;
-            referencedRelation: "courses";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      live_events: {
-        Row: {
-          id: string;
-          calendar_id: string;
-          title: string;
-          description: string | null;
-          starts_at: string;
-          ends_at: string | null;
-          meeting_url: string | null;
-          status: string;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          calendar_id: string;
-          title: string;
-          description?: string | null;
-          starts_at: string;
-          ends_at?: string | null;
-          meeting_url?: string | null;
-          status?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: Partial<Database["public"]["Tables"]["live_events"]["Insert"]>;
-        Relationships: [
-          {
-            foreignKeyName: "live_events_calendar_id_fkey";
-            columns: ["calendar_id"];
-            isOneToOne: false;
-            referencedRelation: "live_calendars";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      recordings: {
-        Row: {
-          id: string;
-          course_id: string;
-          live_event_id: string | null;
-          title: string;
-          description: string | null;
-          media_url: string;
-          status: string;
-          published_at: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          course_id: string;
-          live_event_id?: string | null;
-          title: string;
-          description?: string | null;
-          media_url: string;
-          status?: string;
-          published_at?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: Partial<Database["public"]["Tables"]["recordings"]["Insert"]>;
-        Relationships: [
-          {
-            foreignKeyName: "recordings_course_id_fkey";
-            columns: ["course_id"];
-            isOneToOne: false;
-            referencedRelation: "courses";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "recordings_live_event_id_fkey";
-            columns: ["live_event_id"];
-            isOneToOne: false;
-            referencedRelation: "live_events";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      email_campaigns: {
-        Row: {
-          id: string;
-          name: string;
-          subject: string;
-          preview_text: string | null;
-          html_body: string;
-          status: string;
-          audience_tag: string | null;
-          approved_at: string | null;
-          approved_by: string | null;
-          sent_at: string | null;
-          mailchimp_campaign_id: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          name: string;
-          subject: string;
-          preview_text?: string | null;
-          html_body: string;
-          status?: string;
-          audience_tag?: string | null;
-          approved_at?: string | null;
-          approved_by?: string | null;
-          sent_at?: string | null;
-          mailchimp_campaign_id?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: Partial<Database["public"]["Tables"]["email_campaigns"]["Insert"]>;
+        Update: Partial<Database["public"]["Tables"]["webhook_events"]["Insert"]>;
         Relationships: [];
       };
-      profiles: {
+      monthly_releases: {
         Row: {
           id: string;
-          full_name: string | null;
-          role: string;
-          created_at: string;
-          updated_at: string;
-        };
+          course_id: string;
+          reference_month: string;
+          title: string;
+          description: string | null;
+          syllabus: string | null;
+          professor: string | null;
+          live_at: string;
+          timezone: string;
+          live_url: string | null;
+          status: MonthlyReleaseStatus;
+          recording_url: string | null;
+          recording_published_at: string | null;
+          created_by: string | null;
+        } & Timestamps;
         Insert: {
-          id: string;
-          full_name?: string | null;
-          role?: string;
+          id?: string;
+          course_id: string;
+          reference_month: string;
+          title: string;
+          description?: string | null;
+          syllabus?: string | null;
+          professor?: string | null;
+          live_at: string;
+          timezone?: string;
+          live_url?: string | null;
+          status?: MonthlyReleaseStatus;
+          recording_url?: string | null;
+          recording_published_at?: string | null;
+          created_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
-        Update: Partial<Database["public"]["Tables"]["profiles"]["Insert"]>;
+        Update: Partial<Database["public"]["Tables"]["monthly_releases"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "monthly_releases_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      release_contents: {
+        Row: {
+          id: string;
+          monthly_release_id: string;
+          title: string;
+          description: string | null;
+          content_type: ReleaseContentType;
+          content_url: string;
+          sort_order: number;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          monthly_release_id: string;
+          title: string;
+          description?: string | null;
+          content_type?: ReleaseContentType;
+          content_url: string;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["release_contents"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "release_contents_monthly_release_id_fkey";
+            columns: ["monthly_release_id"];
+            isOneToOne: false;
+            referencedRelation: "monthly_releases";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      release_communication_rules: {
+        Row: {
+          id: string;
+          course_id: string | null;
+          communication_type: CommunicationType;
+          days_before_live: number | null;
+          enabled: boolean;
+          template_id: string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          course_id?: string | null;
+          communication_type: CommunicationType;
+          days_before_live?: number | null;
+          enabled?: boolean;
+          template_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<
+          Database["public"]["Tables"]["release_communication_rules"]["Insert"]
+        >;
+        Relationships: [];
+      };
+      release_communications: {
+        Row: {
+          id: string;
+          monthly_release_id: string;
+          communication_type: CommunicationType;
+          scheduled_at: string | null;
+          status: ReleaseCommunicationStatus;
+          mailchimp_campaign_id: string | null;
+          campaign_id: string | null;
+          approved_by: string | null;
+          approved_at: string | null;
+          sent_at: string | null;
+          error_message: string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          monthly_release_id: string;
+          communication_type: CommunicationType;
+          scheduled_at?: string | null;
+          status?: ReleaseCommunicationStatus;
+          mailchimp_campaign_id?: string | null;
+          campaign_id?: string | null;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          sent_at?: string | null;
+          error_message?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<
+          Database["public"]["Tables"]["release_communications"]["Insert"]
+        >;
+        Relationships: [];
+      };
+      message_templates: {
+        Row: {
+          id: string;
+          name: string;
+          communication_type: CommunicationType;
+          subject: string;
+          html_body: string;
+          is_active: boolean;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          name: string;
+          communication_type: CommunicationType;
+          subject: string;
+          html_body: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["message_templates"]["Insert"]>;
+        Relationships: [];
+      };
+      campaigns: {
+        Row: {
+          id: string;
+          name: string;
+          subject: string;
+          html_body: string;
+          status: CampaignStatus;
+          release_communication_id: string | null;
+          mailchimp_campaign_id: string | null;
+          mailchimp_web_id: string | null;
+          audience_tag: string | null;
+          approved_by: string | null;
+          approved_at: string | null;
+          sent_at: string | null;
+          error_message: string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          name: string;
+          subject: string;
+          html_body: string;
+          status?: CampaignStatus;
+          release_communication_id?: string | null;
+          mailchimp_campaign_id?: string | null;
+          mailchimp_web_id?: string | null;
+          audience_tag?: string | null;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          sent_at?: string | null;
+          error_message?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["campaigns"]["Insert"]>;
+        Relationships: [];
+      };
+      message_logs: {
+        Row: {
+          id: string;
+          campaign_id: string | null;
+          action: string;
+          detail: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          campaign_id?: string | null;
+          action: string;
+          detail?: Json;
+          created_at?: string;
+        };
+        Update: never;
         Relationships: [];
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      current_app_role: {
+        Args: Record<string, never>;
+        Returns: AppRole;
+      };
+      has_any_role: {
+        Args: { roles: AppRole[] };
+        Returns: boolean;
+      };
+    };
     Enums: {
-      user_role: "admin" | "staff" | "student";
-      enrollment_status:
-        | "active"
-        | "pending"
-        | "cancelled"
-        | "completed"
-        | "expired";
-      campaign_status:
-        | "draft"
-        | "pending_approval"
-        | "approved"
-        | "sent"
-        | "cancelled";
-      live_event_status: "scheduled" | "live" | "completed" | "cancelled";
-      recording_status: "draft" | "published" | "archived";
+      app_role: AppRole;
+      student_status: StudentStatus;
+      enrollment_status: EnrollmentStatus;
+      webhook_event_status: WebhookEventStatus;
+      monthly_release_status: MonthlyReleaseStatus;
+      communication_type: CommunicationType;
+      release_communication_status: ReleaseCommunicationStatus;
+      release_content_type: ReleaseContentType;
+      campaign_status: CampaignStatus;
     };
     CompositeTypes: Record<string, never>;
   };

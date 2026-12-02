@@ -1,38 +1,27 @@
-import { getServerEnv } from "@/lib/env";
+import "server-only";
 
-import type { WhatsAppClientConfig, WhatsAppMessageDraft } from "./types";
+export interface WhatsAppMessageDraft {
+  to: string;
+  body: string;
+  templateName?: string;
+}
 
 /**
- * Integração futura. Mantida como contrato tipado para evolução sem
- * acoplar o domínio a um provedor específico.
+ * Provedor ainda não definido. Mantido como contrato tipado.
  */
 export class WhatsAppClient {
-  constructor(private readonly config: WhatsAppClientConfig) {}
-
-  static fromEnv() {
-    const env = getServerEnv();
-
-    if (!env.WHATSAPP_API_URL || !env.WHATSAPP_API_TOKEN) {
-      throw new Error(
-        "WhatsApp não configurado. Defina WHATSAPP_API_URL e WHATSAPP_API_TOKEN.",
-      );
-    }
-
-    return new WhatsAppClient({
-      apiUrl: env.WHATSAPP_API_URL,
-      apiToken: env.WHATSAPP_API_TOKEN,
-    });
+  static fromEnv(): never {
+    throw new Error(
+      "WhatsApp não configurado. Defina o provedor e as variáveis na Etapa 6.",
+    );
   }
 
-  async sendDraft(draft: WhatsAppMessageDraft): Promise<{
-    status: "not_implemented";
-    to: string;
-  }> {
-    return { status: "not_implemented", to: draft.to };
+  async sendDraft(draft: WhatsAppMessageDraft): Promise<never> {
+    void draft;
+    throw new Error("Integração WhatsApp ainda não implementada.");
   }
 }
 
 export function isWhatsAppConfigured() {
-  const env = getServerEnv();
-  return Boolean(env.WHATSAPP_API_URL && env.WHATSAPP_API_TOKEN);
+  return false;
 }

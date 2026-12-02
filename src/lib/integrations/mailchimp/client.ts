@@ -1,42 +1,80 @@
-import { getServerEnv } from "@/lib/env";
+import "server-only";
 
-import type { MailchimpCampaignDraft, MailchimpClientConfig } from "./types";
+import { getMailchimpConfig, type MailchimpConfig } from "./config";
 
+export class MailchimpNotConfiguredError extends Error {
+  constructor() {
+    super(
+      "Mailchimp não configurado. Defina MAILCHIMP_API_KEY antes de chamar a API.",
+    );
+    this.name = "MailchimpNotConfiguredError";
+  }
+}
+
+export interface MailchimpDraftInput {
+  subject: string;
+  html: string;
+  title: string;
+}
+
+/**
+ * Cliente tipado. Sem configuração, lança erro explícito.
+ * Nunca inventa IDs de campanha.
+ */
 export class MailchimpClient {
-  constructor(private readonly config: MailchimpClientConfig) {}
+  constructor(private readonly config: MailchimpConfig) {}
 
   static fromEnv() {
-    const env = getServerEnv();
+    const config = getMailchimpConfig();
+    if (!config) throw new MailchimpNotConfiguredError();
+    return new MailchimpClient(config);
+  }
 
-    if (!env.MAILCHIMP_API_KEY || !env.MAILCHIMP_SERVER_PREFIX) {
-      throw new Error(
-        "Mailchimp não configurado. Defina MAILCHIMP_API_KEY e MAILCHIMP_SERVER_PREFIX.",
-      );
+  private async request(path: string, init?: RequestInit) {
+    const response = await fetch(
+      `https://${this.config.serverPrefix}.api.mailchimp.com/3.0${path}`,
+      {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${this.config.apiKey}`,
+          "Content-Type": "application/json",
+          ...(init?.headers ?? {}),
+        },
+      },
+    );
+
+    if (!response.ok) {
+      const body = await response.text();
+      throw new Error(`Mailchimp ${response.status}: ${body.slice(0, 300)}`);
     }
 
-    return new MailchimpClient({
-      apiKey: env.MAILCHIMP_API_KEY,
-      serverPrefix: env.MAILCHIMP_SERVER_PREFIX,
-      audienceId: env.MAILCHIMP_AUDIENCE_ID,
+    return response.json();
+  }
+
+  async createDraftCampaign(input: MailchimpDraftInput): Promise<{
+    id: string;
+    web_id?: string | number;
+    status?: string;
+  }> {
+    return this.request("/campaigns", {
+      method: "POST",
+      body: JSON.stringify({
+        type: "regular",
+        settings: {
+          subject_line: input.subject,
+          title: input.title,
+        },
+      }),
     });
   }
 
-  /**
-   * Stub tipado: campanhas são preparadas no admin e enviadas manualmente
-   * após aprovação. Sem autoenvio nesta fundação.
-   */
-  async prepareCampaign(draft: MailchimpCampaignDraft): Promise<{
-    draftId: string;
-    status: "prepared_locally";
+  async getCampaign(campaignId: string): Promise<{
+    id: string;
+    status?: string;
+    web_id?: string | number;
   }> {
-    return {
-      draftId: `local-${draft.name.toLowerCase().replace(/\s+/g, "-")}`,
-      status: "prepared_locally",
-    };
+    return this.request(`/campaigns/${campaignId}`);
   }
 }
 
-export function isMailchimpConfigured() {
-  const env = getServerEnv();
-  return Boolean(env.MAILCHIMP_API_KEY && env.MAILCHIMP_SERVER_PREFIX);
-}
+export { renderTemplate } from "./client-preview";
