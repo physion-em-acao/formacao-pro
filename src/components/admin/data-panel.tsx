@@ -18,7 +18,7 @@ export function DataPanel({
     <div
       data-slot="data-panel"
       className={cn(
-        "overflow-hidden rounded-2xl border border-border-subtle bg-card shadow-[0_8px_24px_rgba(0,0,0,0.22)]",
+        "flex h-full flex-col overflow-hidden rounded-2xl border border-border-subtle bg-card shadow-[0_8px_24px_rgba(0,0,0,0.22)]",
         className,
       )}
       {...props}

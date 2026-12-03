@@ -11,6 +11,11 @@ export interface EduzzAccessToken {
   scope?: string;
 }
 
+export interface EduzzMoney {
+  currency?: string;
+  value?: number;
+}
+
 export interface EduzzSaleListItem {
   id: string;
   contractId?: string | null;
@@ -18,6 +23,10 @@ export interface EduzzSaleListItem {
   paidAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  currency?: string;
+  total?: EduzzMoney | null;
+  grossGain?: EduzzMoney | null;
+  netGain?: EduzzMoney | null;
   product?: { id?: string; name?: string; sku?: string | null };
   buyer?: {
     id?: string;
@@ -33,6 +42,32 @@ export interface EduzzSalesListResponse {
   itemsPerPage?: number;
   totalItems?: number;
   items: EduzzSaleListItem[];
+}
+
+export interface EduzzSubscriptionListItem {
+  id: string;
+  createdAt?: string;
+  updatedAt?: string;
+  status: string;
+  firstInvoiceId?: string | null;
+  products?: Array<{ id?: string; title?: string }>;
+  client?: {
+    name?: string;
+    email?: string;
+    phone?: {
+      countryCode?: string;
+      areaCode?: string;
+      number?: string;
+    };
+  };
+}
+
+export interface EduzzSubscriptionsListResponse {
+  pages?: number;
+  page?: number;
+  itemsPerPage?: number;
+  totalItems?: number;
+  items: EduzzSubscriptionListItem[];
 }
 
 /**
@@ -109,4 +144,48 @@ export async function listEduzzSales(params: {
   }
 
   return (await response.json()) as EduzzSalesListResponse;
+}
+
+/**
+ * GET /myeduzz/v1/subscriptions — escopo myeduzz_subscriptions_read
+ * filterBy válido observado na API: "update"
+ */
+export async function listEduzzSubscriptions(params: {
+  startDate: string;
+  endDate: string;
+  page?: number;
+  filterBy?: "update";
+  accessToken?: string;
+}): Promise<EduzzSubscriptionsListResponse> {
+  const token = params.accessToken ?? (await getEduzzAccessToken());
+  const url = new URL(`${API_BASE}/myeduzz/v1/subscriptions`);
+  // A API de assinaturas exige datetime ISO completo.
+  const start = params.startDate.includes("T")
+    ? params.startDate
+    : `${params.startDate}T00:00:00.000Z`;
+  const end = params.endDate.includes("T")
+    ? params.endDate
+    : `${params.endDate}T23:59:59.999Z`;
+  url.searchParams.set("startDate", start);
+  url.searchParams.set("endDate", end);
+  url.searchParams.set("filterBy", params.filterBy ?? "update");
+  if (params.page) url.searchParams.set("page", String(params.page));
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      accept: "application/json",
+      authorization: `bearer ${token}`,
+    },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(
+      `Falha ao listar assinaturas Eduzz (${response.status}): ${body}`,
+    );
+  }
+
+  return (await response.json()) as EduzzSubscriptionsListResponse;
 }

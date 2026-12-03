@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,10 +12,15 @@ import {
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
+type MetricTone = "default" | "success" | "warning" | "danger" | "info";
+
 interface MetricCardProps {
   label: string;
   value: string | number;
   icon?: LucideIcon;
+  href?: string;
+  tone?: MetricTone;
+  emphasis?: boolean;
   trend?: {
     value: string;
     direction: "up" | "down" | "neutral";
@@ -22,22 +28,46 @@ interface MetricCardProps {
   className?: string;
 }
 
+const TONE_ICON: Record<MetricTone, string> = {
+  default: "bg-primary-soft text-primary",
+  success: "bg-success-soft text-success-foreground",
+  warning: "bg-warning-soft text-warning-foreground",
+  danger: "bg-destructive-soft text-destructive",
+  info: "bg-info-soft text-info-foreground",
+};
+
 export function MetricCard({
   label,
   value,
   icon: Icon,
+  href,
+  tone = "default",
+  emphasis = false,
   trend,
   className,
 }: MetricCardProps) {
-  return (
-    <Card size="sm" className={cn("min-h-[7.5rem]", className)}>
-      <CardHeader className="gap-3">
+  const card = (
+    <Card
+      size="sm"
+      className={cn(
+        "h-full",
+        emphasis ? "min-h-[8.25rem] border-border-gold/35 bg-card/90" : "min-h-[7rem]",
+        href && "transition-colors hover:border-primary/40 hover:bg-card/80",
+        !href && className,
+      )}
+    >
+      <CardHeader className={cn("gap-3", emphasis && "gap-4")}>
         <div className="flex items-start justify-between gap-3">
-          <CardDescription className="text-xs tracking-wide uppercase">
+          <CardDescription className="text-[0.6875rem] tracking-[0.08em] uppercase">
             {label}
           </CardDescription>
           {Icon ? (
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <span
+              className={cn(
+                "flex size-8 items-center justify-center rounded-xl sm:size-9",
+                TONE_ICON[tone],
+              )}
+            >
               <Icon
                 size={ICON_SIZE.md}
                 strokeWidth={ICON_STROKE}
@@ -47,7 +77,16 @@ export function MetricCard({
           ) : null}
         </div>
         <div className="flex items-end justify-between gap-2">
-          <CardTitle className="text-[1.75rem] leading-none font-semibold tracking-tight md:text-[2rem]">
+          <CardTitle
+            className={cn(
+              "leading-none font-semibold tracking-tight",
+              emphasis
+                ? "text-2xl md:text-[1.85rem]"
+                : typeof value === "string" && value.length > 8
+                  ? "text-xl md:text-2xl"
+                  : "text-[1.65rem] md:text-[1.85rem]",
+            )}
+          >
             {value}
           </CardTitle>
           {trend ? (
@@ -72,5 +111,19 @@ export function MetricCard({
         </div>
       </CardHeader>
     </Card>
+  );
+
+  if (!href) return card;
+
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "block h-full rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        className,
+      )}
+    >
+      {card}
+    </Link>
   );
 }

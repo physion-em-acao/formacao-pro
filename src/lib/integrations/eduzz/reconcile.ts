@@ -6,8 +6,9 @@ import { recordAudit } from "@/lib/audit/record";
 import type { Database, EnrollmentStatus } from "@/types/database";
 
 import { listEduzzSales, type EduzzSaleListItem } from "./client";
-import { resolveOrCreateStudent } from "./students";
 import { upsertEnrollment } from "./enrollments";
+import { eduzzMoneyCurrency, eduzzMoneyToCents } from "./money";
+import { resolveOrCreateStudent } from "./students";
 import type { EduzzNormalizedEvent } from "./types";
 
 function mapSaleStatus(status: string): EnrollmentStatus | null {
@@ -48,6 +49,11 @@ function saleToSyntheticEvent(sale: EduzzSaleListItem): EduzzNormalizedEvent {
     buyerPhone: sale.buyer?.phone ?? null,
     contractReason: null,
     contractStatus: null,
+    occurredAt: sale.paidAt ?? sale.createdAt ?? null,
+    amountCents: eduzzMoneyToCents(sale.total),
+    currency: sale.total
+      ? eduzzMoneyCurrency(sale.total, sale.currency ?? "BRL")
+      : sale.currency ?? "BRL",
     raw: sale as unknown as Record<string, unknown>,
   };
 }
@@ -123,7 +129,7 @@ export async function reconcileEduzzSales(
 
       const { data: enrollment } = await supabase
         .from("enrollments")
-        .select("id, status, student_id")
+        .select("id, status, student_id, eduzz_contract_id")
         .eq("eduzz_sale_id", sale.id)
         .maybeSingle();
 
@@ -160,6 +166,12 @@ export async function reconcileEduzzSales(
             err instanceof Error ? err.message : `Erro na venda ${sale.id}`,
           );
         }
+        continue;
+      }
+
+      // Assinatura é a fonte de verdade quando já há contract id vinculado.
+      if (enrollment.eduzz_contract_id) {
+        report.skipped += 1;
         continue;
       }
 

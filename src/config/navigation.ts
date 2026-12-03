@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   BookOpen,
   CalendarDays,
   ClipboardList,
@@ -7,8 +6,8 @@ import {
   Gauge,
   Library,
   Mail,
-  Plug,
   Settings,
+  Shield,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -91,28 +90,20 @@ export const adminNavItems: readonly AdminNavItem[] = [
     stage: 5,
   },
   {
-    href: "/admin/integracoes",
-    label: "Integrações",
-    description: "Situação da configuração de Supabase, Mailchimp, Eduzz e WhatsApp.",
-    permission: "integrations:manage",
-    icon: Plug,
+    href: "/admin/usuarios",
+    label: "Usuários",
+    description: "Convite e gestão dos usuários do painel administrativo.",
+    permission: "users:manage",
+    icon: Shield,
     stage: 1,
   },
   {
     href: "/admin/configuracoes",
     label: "Configurações",
-    description: "Antecedência das comunicações, usuários e preferências gerais.",
+    description: "Comunicações, integrações e preferências gerais.",
     permission: "settings:manage",
     icon: Settings,
     stage: 4,
-  },
-  {
-    href: "/admin/relatorios",
-    label: "Relatórios",
-    description: "Indicadores de matrículas, lives e desempenho de campanhas.",
-    permission: "records:view",
-    icon: BarChart3,
-    stage: 7,
   },
 ];
 

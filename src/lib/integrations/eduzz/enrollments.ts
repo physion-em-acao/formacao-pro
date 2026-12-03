@@ -59,14 +59,19 @@ export async function upsertEnrollment(params: {
     .eq("course_id", courseId)
     .maybeSingle();
 
+  const enrolledAt = event.occurredAt ?? now;
+
   const row: Database["public"]["Tables"]["enrollments"]["Insert"] = {
     student_id: studentId,
     course_id: courseId,
     status,
+    enrolled_at: enrolledAt,
     eduzz_transaction_id: event.transactionId,
     eduzz_invoice_id: event.invoiceId,
     eduzz_contract_id: event.contractId,
     eduzz_sale_id: event.saleId,
+    sale_amount_cents: event.amountCents,
+    sale_currency: event.currency ?? "BRL",
     cancelled_at: status === "cancelled" ? now : null,
     expires_at: status === "expired" ? now : null,
   };
@@ -80,8 +85,12 @@ export async function upsertEnrollment(params: {
         eduzz_invoice_id: row.eduzz_invoice_id ?? undefined,
         eduzz_contract_id: row.eduzz_contract_id ?? undefined,
         eduzz_sale_id: row.eduzz_sale_id ?? undefined,
+        sale_amount_cents:
+          event.amountCents != null ? event.amountCents : undefined,
+        sale_currency: event.currency ?? undefined,
         cancelled_at: row.cancelled_at,
         expires_at: status === "expired" ? now : undefined,
+        // Preserva enrolled_at original da compra em updates de status.
       })
       .eq("id", existing.id);
 

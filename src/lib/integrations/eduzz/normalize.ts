@@ -12,6 +12,7 @@ import {
   nutrorEnrollmentDataSchema,
   type EduzzWebhookEnvelope,
 } from "./schema";
+import { eduzzMoneyCurrency, eduzzMoneyToCents } from "./money";
 import type { EduzzMappedStatus, EduzzNormalizedEvent } from "./types";
 
 function asPhone(parts: {
@@ -55,6 +56,9 @@ export function normalizeEduzzEnvelope(
     buyerPhone: null,
     contractReason: null,
     contractStatus: null,
+    occurredAt: envelope.sentDate ?? null,
+    amountCents: null,
+    currency: null,
     raw: {
       id: envelope.id,
       event: envelope.event,
@@ -85,6 +89,11 @@ function normalizeInvoice(
   const data = eduzzInvoiceDataSchema.parse(envelope.data);
   const person = data.student ?? data.buyer;
   const productIds = unique((data.items ?? []).map((item) => item.productId));
+  const paidAt =
+    typeof (data as { paidAt?: unknown }).paidAt === "string"
+      ? (data as { paidAt: string }).paidAt
+      : null;
+  const amountSource = data.paid ?? data.price ?? null;
 
   return {
     ...base,
@@ -99,6 +108,9 @@ function normalizeInvoice(
     buyerName: person?.name ?? data.buyer?.name ?? null,
     buyerPhone:
       person?.cellphone ?? person?.phone ?? data.buyer?.cellphone ?? data.buyer?.phone ?? null,
+    occurredAt: paidAt ?? base.occurredAt,
+    amountCents: eduzzMoneyToCents(amountSource),
+    currency: amountSource ? eduzzMoneyCurrency(amountSource) : null,
   };
 }
 

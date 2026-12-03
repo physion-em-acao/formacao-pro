@@ -32,7 +32,7 @@ export function ActivityDonutChart({
   }
 
   return (
-    <div className="relative mx-auto h-64 w-full max-w-sm">
+    <div className="relative mx-auto h-full min-h-[14rem] w-full max-w-sm">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie

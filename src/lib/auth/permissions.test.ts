@@ -9,9 +9,9 @@ describe("permissions", () => {
     expect(can("operator", "users:manage")).toBe(false);
   });
 
-  it("permite admin gerir integrações, mas não usuários", () => {
+  it("permite admin gerir integrações e usuários", () => {
     expect(can("admin", "integrations:manage")).toBe(true);
-    expect(can("admin", "users:manage")).toBe(false);
+    expect(can("admin", "users:manage")).toBe(true);
   });
 
   it("permite owner em todas as permissões", () => {

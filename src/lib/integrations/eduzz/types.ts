@@ -22,6 +22,11 @@ export interface EduzzNormalizedEvent {
   buyerPhone: string | null;
   contractReason: string | null;
   contractStatus: string | null;
+  /** Data real do evento/pagamento (ISO), quando disponível. */
+  occurredAt: string | null;
+  /** Valor da venda em centavos (Eduzz total/paid). */
+  amountCents: number | null;
+  currency: string | null;
   raw: Record<string, unknown>;
 }
 

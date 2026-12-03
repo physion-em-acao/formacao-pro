@@ -68,7 +68,7 @@ export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
             size="icon-sm"
             className="hidden text-muted-foreground md:inline-flex"
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-            aria-pressed={collapsed}
+            aria-pressed={collapsed ? "true" : "false"}
             onClick={toggleCollapsed}
           >
             {collapsed ? (

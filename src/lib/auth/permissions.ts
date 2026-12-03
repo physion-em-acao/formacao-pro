@@ -28,6 +28,7 @@ const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
     "campaigns:approve",
     "integrations:manage",
     "settings:manage",
+    "users:manage",
   ],
   operator: ["records:view"],
 };

@@ -135,3 +135,64 @@ export async function countActiveEnrollments(): Promise<number> {
 
   return count ?? 0;
 }
+
+export type EnrollmentStatusCounts = Record<EnrollmentStatus, number>;
+
+const EMPTY_STATUS_COUNTS: EnrollmentStatusCounts = {
+  pending: 0,
+  active: 0,
+  cancelled: 0,
+  completed: 0,
+  expired: 0,
+};
+
+/** Contagem de matrículas por status. */
+export async function countEnrollmentsByStatus(): Promise<EnrollmentStatusCounts> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("enrollments").select("status");
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const counts: EnrollmentStatusCounts = { ...EMPTY_STATUS_COUNTS };
+  for (const row of data ?? []) {
+    counts[row.status] += 1;
+  }
+  return counts;
+}
+
+/**
+ * Contagem de alunos distintos por status de matrícula.
+ * Um aluno com várias matrículas entra em cada status que tiver.
+ */
+export async function countStudentsByEnrollmentStatus(): Promise<EnrollmentStatusCounts> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("enrollments")
+    .select("student_id, status");
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const byStatus: Record<EnrollmentStatus, Set<string>> = {
+    pending: new Set(),
+    active: new Set(),
+    cancelled: new Set(),
+    completed: new Set(),
+    expired: new Set(),
+  };
+
+  for (const row of data ?? []) {
+    byStatus[row.status].add(row.student_id);
+  }
+
+  return {
+    pending: byStatus.pending.size,
+    active: byStatus.active.size,
+    cancelled: byStatus.cancelled.size,
+    completed: byStatus.completed.size,
+    expired: byStatus.expired.size,
+  };
+}

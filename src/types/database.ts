@@ -177,6 +177,8 @@ export interface Database {
           eduzz_invoice_id: string | null;
           eduzz_contract_id: string | null;
           eduzz_sale_id: string | null;
+          sale_amount_cents: number | null;
+          sale_currency: string;
         } & Timestamps;
         Insert: {
           id?: string;
@@ -190,6 +192,8 @@ export interface Database {
           eduzz_invoice_id?: string | null;
           eduzz_contract_id?: string | null;
           eduzz_sale_id?: string | null;
+          sale_amount_cents?: number | null;
+          sale_currency?: string;
           created_at?: string;
           updated_at?: string;
         };

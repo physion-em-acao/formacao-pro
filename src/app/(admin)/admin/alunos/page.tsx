@@ -27,6 +27,11 @@ import {
   parseSearchQuery,
 } from "@/lib/admin/list-params";
 import { requirePermission } from "@/lib/auth/session";
+import { listCourses } from "@/lib/records/courses/queries";
+import {
+  ENROLLMENT_STATUS_LABELS,
+  type EnrollmentFormInput,
+} from "@/lib/records/enrollments/schemas";
 import { listStudentsPaged } from "@/lib/records/students/queries";
 import {
   STUDENT_STATUS_LABELS,
@@ -36,6 +41,19 @@ import {
 const STUDENT_STATUSES = Object.keys(
   STUDENT_STATUS_LABELS,
 ) as Array<StudentFormInput["status"]>;
+
+const ENROLLMENT_STATUSES = Object.keys(
+  ENROLLMENT_STATUS_LABELS,
+) as Array<EnrollmentFormInput["status"]>;
+
+function enrollmentBadgeVariant(
+  status: EnrollmentFormInput["status"],
+): "success" | "warning" | "neutral" | "destructive" {
+  if (status === "active") return "success";
+  if (status === "expired") return "warning";
+  if (status === "cancelled") return "destructive";
+  return "neutral";
+}
 
 export default function StudentsPage({
   searchParams,
@@ -59,12 +77,33 @@ async function StudentsContent({
   )
     ? (statusRaw as StudentFormInput["status"])
     : undefined;
+  const enrollmentStatusRaw = parseOptionalString(params.matricula);
+  const enrollmentStatus = ENROLLMENT_STATUSES.includes(
+    enrollmentStatusRaw as EnrollmentFormInput["status"],
+  )
+    ? (enrollmentStatusRaw as EnrollmentFormInput["status"])
+    : undefined;
+  const courseId = parseOptionalString(params.curso);
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize);
 
-  const result = await listStudentsPaged({ q, status, page, pageSize });
+  const [result, courses] = await Promise.all([
+    listStudentsPaged({
+      q,
+      status,
+      enrollmentStatus,
+      courseId,
+      page,
+      pageSize,
+    }),
+    listCourses(),
+  ]);
   const hasActiveFilters = Boolean(
-    q || status || pageSize !== DEFAULT_PAGE_SIZE,
+    q ||
+      status ||
+      enrollmentStatus ||
+      courseId ||
+      pageSize !== DEFAULT_PAGE_SIZE,
   );
   const emptyMessage = hasActiveFilters
     ? "Nenhum aluno encontrado com esses filtros."
@@ -90,12 +129,32 @@ async function StudentsContent({
         selects={[
           {
             name: "status",
-            label: "Status",
+            label: "Cadastro",
             defaultValue: status,
-            emptyLabel: "Todos os status",
+            emptyLabel: "Todos os cadastros",
             options: STUDENT_STATUSES.map((value) => ({
               value,
               label: STUDENT_STATUS_LABELS[value],
+            })),
+          },
+          {
+            name: "matricula",
+            label: "Matrícula",
+            defaultValue: enrollmentStatus,
+            emptyLabel: "Todas as matrículas",
+            options: ENROLLMENT_STATUSES.map((value) => ({
+              value,
+              label: ENROLLMENT_STATUS_LABELS[value],
+            })),
+          },
+          {
+            name: "curso",
+            label: "Curso",
+            defaultValue: courseId,
+            emptyLabel: "Todos os cursos",
+            options: courses.map((course) => ({
+              value: course.id,
+              label: course.name,
             })),
           },
         ]}
@@ -124,12 +183,17 @@ async function StudentsContent({
                       >
                         {STUDENT_STATUS_LABELS[student.status]}
                       </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        E-mail marketing:{" "}
-                        {student.email_opt_in && !student.unsubscribed_at
-                          ? "Sim"
-                          : "Não"}
-                      </span>
+                      {(student.enrollments ?? []).slice(0, 2).map((enrollment) => (
+                        <Badge
+                          key={enrollment.id}
+                          variant={enrollmentBadgeVariant(enrollment.status)}
+                        >
+                          {ENROLLMENT_STATUS_LABELS[enrollment.status]}
+                          {enrollment.course?.name
+                            ? ` · ${enrollment.course.name}`
+                            : ""}
+                        </Badge>
+                      ))}
                     </>
                   }
                 />
@@ -144,7 +208,8 @@ async function StudentsContent({
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead>E-mail</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Cadastro</TableHead>
+                <TableHead>Matrículas</TableHead>
                 <TableHead>E-mail marketing</TableHead>
                 <TableHead />
               </TableRow>
@@ -152,7 +217,7 @@ async function StudentsContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
+                  <TableCell colSpan={6} className="text-muted-foreground">
                     {emptyMessage}
                   </TableCell>
                 </TableRow>
@@ -173,6 +238,27 @@ async function StudentsContent({
                       >
                         {STUDENT_STATUS_LABELS[student.status]}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(student.enrollments ?? []).length === 0 ? (
+                          <span className="text-muted-foreground">—</span>
+                        ) : (
+                          (student.enrollments ?? []).map((enrollment) => (
+                            <Badge
+                              key={enrollment.id}
+                              variant={enrollmentBadgeVariant(
+                                enrollment.status,
+                              )}
+                            >
+                              {ENROLLMENT_STATUS_LABELS[enrollment.status]}
+                              {enrollment.course?.name
+                                ? ` · ${enrollment.course.name}`
+                                : ""}
+                            </Badge>
+                          ))
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       {student.email_opt_in && !student.unsubscribed_at
@@ -201,6 +287,8 @@ async function StudentsContent({
           filters={{
             q: q || undefined,
             status,
+            matricula: enrollmentStatus,
+            curso: courseId,
           }}
         />
       </DataPanel>

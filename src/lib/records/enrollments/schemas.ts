@@ -15,5 +15,5 @@ export const ENROLLMENT_STATUS_LABELS = {
   active: "Ativa",
   cancelled: "Cancelada",
   completed: "Concluída",
-  expired: "Expirada",
+  expired: "Em atraso / expirada",
 } as const;

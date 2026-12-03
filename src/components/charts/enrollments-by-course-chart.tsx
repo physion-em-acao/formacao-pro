@@ -44,7 +44,7 @@ export function EnrollmentsByCourseChart({
   const max = Math.max(...chartData.map((item) => item.total));
 
   return (
-    <div className="h-64 w-full">
+    <div className="h-full min-h-[16rem] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <CartesianGrid
