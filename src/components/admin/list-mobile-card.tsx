@@ -1,6 +1,10 @@
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import {
+  ListEmptyState,
+  type ListEmptyAction,
+} from "@/components/admin/list-empty-state";
 import { cn } from "@/lib/utils";
 
 interface ListMobileCardProps {
@@ -23,45 +27,48 @@ export function ListMobileCard({
   className,
 }: ListMobileCardProps) {
   return (
-    <article
-      className={cn(
-        "flex flex-col gap-3 px-3 py-3.5 sm:px-4",
-        className,
-      )}
-    >
-      <div className="min-w-0 space-y-1">
-        <h3 className="truncate text-sm font-medium text-foreground">{title}</h3>
-        {subtitle ? (
-          <p className="break-all text-sm text-muted-foreground">{subtitle}</p>
-        ) : null}
-        {meta ? <div className="flex flex-wrap items-center gap-2 pt-0.5">{meta}</div> : null}
-      </div>
-      <Button
-        variant="secondary"
-        className="h-11 w-full"
-        render={
-          <Link
-            href={href}
-            {...(external
-              ? { target: "_blank", rel: "noreferrer" }
-              : undefined)}
-          />
-        }
+    <article className={cn("border-b border-border-subtle last:border-b-0", className)}>
+      <Link
+        href={href}
+        className="flex flex-col gap-2 px-3 py-3 transition-colors hover:bg-surface-hover/40 sm:px-4"
+        {...(external ? { target: "_blank", rel: "noreferrer" } : undefined)}
       >
-        {actionLabel}
-      </Button>
+        <div className="min-w-0 space-y-1">
+          <h3 className="truncate text-sm font-medium text-foreground">{title}</h3>
+          {subtitle ? (
+            <p className="break-all text-sm text-muted-foreground">{subtitle}</p>
+          ) : null}
+          {meta ? (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">{meta}</div>
+          ) : null}
+        </div>
+        <span className="self-end text-sm font-medium text-primary">
+          {actionLabel}
+        </span>
+      </Link>
     </article>
   );
 }
 
 interface ListMobileEmptyProps {
   message: string;
+  title?: string;
+  icon?: LucideIcon;
+  action?: ListEmptyAction;
 }
 
-export function ListMobileEmpty({ message }: ListMobileEmptyProps) {
+export function ListMobileEmpty({
+  message,
+  title,
+  icon,
+  action,
+}: ListMobileEmptyProps) {
   return (
-    <p className="px-3 py-8 text-center text-sm text-muted-foreground sm:px-4">
-      {message}
-    </p>
+    <ListEmptyState
+      title={title}
+      message={message}
+      icon={icon}
+      action={action}
+    />
   );
 }

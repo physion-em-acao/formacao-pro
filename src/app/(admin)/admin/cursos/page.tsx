@@ -1,8 +1,10 @@
+import { BookOpen } from "lucide-react";
 import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -55,9 +57,16 @@ async function CoursesContent({
   const hasActiveFilters = Boolean(
     q || statusRaw || pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyTitle = hasActiveFilters
+    ? "Nenhum curso encontrado"
+    : "Nenhum curso ainda";
   const emptyMessage = hasActiveFilters
-    ? "Nenhum curso encontrado com esses filtros."
-    : "Nenhum curso cadastrado.";
+    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+    : "Cadastre o primeiro curso para começar a organizar a formação.";
+  const emptyAction = hasActiveFilters
+    ? { href: "/admin/cursos", label: "Limpar filtros" }
+    : { href: "/admin/cursos/novo", label: "Novo curso" };
+  const emptyIcon = BookOpen;
 
   return (
     <>
@@ -69,33 +78,41 @@ async function CoursesContent({
         }
       />
 
-      <ListFilters
-        action="/admin/cursos"
-        clearHref="/admin/cursos"
-        search={{
-          defaultValue: q,
-          placeholder: "Nome, slug ou produto Eduzz",
-        }}
-        selects={[
-          {
-            name: "status",
-            label: "Status",
-            defaultValue: statusRaw,
-            emptyLabel: "Todos os status",
-            options: [
-              { value: "active", label: "Ativo" },
-              { value: "inactive", label: "Inativo" },
-            ],
-          },
-        ]}
-        pageSize={pageSize}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      <DataPanel>
+      <DataPanel
+        toolbar={
+          <ListFilters
+            variant="embedded"
+            action="/admin/cursos"
+            clearHref="/admin/cursos"
+            search={{
+              defaultValue: q,
+              placeholder: "Nome, slug ou produto Eduzz",
+            }}
+            selects={[
+              {
+                name: "status",
+                label: "Status",
+                defaultValue: statusRaw,
+                emptyLabel: "Todos os status",
+                options: [
+                  { value: "active", label: "Ativo" },
+                  { value: "inactive", label: "Inativo" },
+                ],
+              },
+            ]}
+            pageSize={pageSize}
+            hasActiveFilters={hasActiveFilters}
+          />
+        }
+      >
         <div className="md:hidden">
           {result.items.length === 0 ? (
-            <ListMobileEmpty message={emptyMessage} />
+            <ListMobileEmpty
+              title={emptyTitle}
+              message={emptyMessage}
+              icon={emptyIcon}
+              action={emptyAction}
+            />
           ) : (
             <div className="divide-y divide-border-subtle">
               {result.items.map((course) => (
@@ -134,8 +151,14 @@ async function CoursesContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
-                    {emptyMessage}
+                  <TableCell colSpan={5}>
+                    <ListEmptyState
+                      title={emptyTitle}
+                      message={emptyMessage}
+                      icon={emptyIcon}
+                      action={emptyAction}
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

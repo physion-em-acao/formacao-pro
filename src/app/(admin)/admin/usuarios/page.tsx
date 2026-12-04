@@ -1,8 +1,10 @@
+import { Shield } from "lucide-react";
 import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -62,9 +64,16 @@ async function UsersContent({
   const hasActiveFilters = Boolean(
     q || role || activeRaw || pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyTitle = hasActiveFilters
+    ? "Nenhum usuário encontrado"
+    : "Nenhum usuário ainda";
   const emptyMessage = hasActiveFilters
-    ? "Nenhum usuário encontrado com esses filtros."
-    : "Nenhum usuário cadastrado.";
+    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+    : "Convide o primeiro usuário para acessar o painel administrativo.";
+  const emptyAction = hasActiveFilters
+    ? { href: "/admin/usuarios", label: "Limpar filtros" }
+    : { href: "/admin/usuarios/novo", label: "Novo usuário" };
+  const emptyIcon = Shield;
 
   return (
     <>
@@ -78,43 +87,51 @@ async function UsersContent({
         }
       />
 
-      <ListFilters
-        action="/admin/usuarios"
-        clearHref="/admin/usuarios"
-        search={{
-          defaultValue: q,
-          placeholder: "Nome ou e-mail",
-        }}
-        selects={[
-          {
-            name: "perfil",
-            label: "Perfil",
-            defaultValue: role,
-            emptyLabel: "Todos os perfis",
-            options: APP_ROLES.map((value) => ({
-              value,
-              label: ROLE_LABELS[value],
-            })),
-          },
-          {
-            name: "ativo",
-            label: "Status",
-            defaultValue: activeRaw,
-            emptyLabel: "Todos os status",
-            options: [
-              { value: "true", label: "Ativo" },
-              { value: "false", label: "Inativo" },
-            ],
-          },
-        ]}
-        pageSize={pageSize}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      <DataPanel>
+      <DataPanel
+        toolbar={
+          <ListFilters
+            variant="embedded"
+            action="/admin/usuarios"
+            clearHref="/admin/usuarios"
+            search={{
+              defaultValue: q,
+              placeholder: "Nome ou e-mail",
+            }}
+            selects={[
+              {
+                name: "perfil",
+                label: "Perfil",
+                defaultValue: role,
+                emptyLabel: "Todos os perfis",
+                options: APP_ROLES.map((value) => ({
+                  value,
+                  label: ROLE_LABELS[value],
+                })),
+              },
+              {
+                name: "ativo",
+                label: "Status",
+                defaultValue: activeRaw,
+                emptyLabel: "Todos os status",
+                options: [
+                  { value: "true", label: "Ativo" },
+                  { value: "false", label: "Inativo" },
+                ],
+              },
+            ]}
+            pageSize={pageSize}
+            hasActiveFilters={hasActiveFilters}
+          />
+        }
+      >
         <div className="md:hidden">
           {result.items.length === 0 ? (
-            <ListMobileEmpty message={emptyMessage} />
+            <ListMobileEmpty
+              title={emptyTitle}
+              message={emptyMessage}
+              icon={emptyIcon}
+              action={emptyAction}
+            />
           ) : (
             <div className="divide-y divide-border-subtle">
               {result.items.map((user) => (
@@ -151,8 +168,14 @@ async function UsersContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
-                    {emptyMessage}
+                  <TableCell colSpan={5}>
+                    <ListEmptyState
+                      title={emptyTitle}
+                      message={emptyMessage}
+                      icon={emptyIcon}
+                      action={emptyAction}
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

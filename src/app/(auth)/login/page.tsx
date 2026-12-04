@@ -1,35 +1,25 @@
 import { Suspense } from "react";
 
+import { AUTH_BRAND } from "@/components/auth/auth-brand";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
-import { FormacaoProLogo } from "@/components/brand/formacao-pro-logo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { signOut } from "@/lib/auth/actions";
 import { getSupabasePublicConfig } from "@/lib/env/public";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bg-primary px-4">
-      <Card className="w-full max-w-sm shadow-none">
-        <CardHeader className="gap-3">
-          <FormacaoProLogo href={null} />
-          <CardTitle className="text-xl text-foreground">
-            Acesso administrativo
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<LoginForm disabled />}>
-            <LoginContent searchParams={searchParams} />
-          </Suspense>
-        </CardContent>
-      </Card>
-    </main>
+    <AuthShell
+      title="Entrar"
+      description="Use o e-mail e a senha da sua conta administrativa."
+      brandHeadline={AUTH_BRAND.headline}
+      brandSupport={AUTH_BRAND.support}
+    >
+      <Suspense fallback={<LoginForm disabled />}>
+        <LoginContent searchParams={searchParams} />
+      </Suspense>
+    </AuthShell>
   );
 }
 
@@ -42,7 +32,7 @@ async function LoginContent({
 
   if (params.erro === "sem-acesso") {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         <Alert variant="destructive">
           <AlertTitle>Acesso não liberado</AlertTitle>
           <AlertDescription>
@@ -60,7 +50,16 @@ async function LoginContent({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      {params.erro === "link-invalido" ? (
+        <Alert variant="destructive">
+          <AlertTitle>Link inválido ou expirado</AlertTitle>
+          <AlertDescription>
+            Solicite um novo convite ou use “Esqueci minha senha” para receber
+            outro link.
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {supabaseReady ? null : (
         <Alert>
           <AlertTitle>Supabase não configurado</AlertTitle>

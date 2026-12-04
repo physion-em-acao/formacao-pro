@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 
 import { recordAudit } from "@/lib/audit/record";
 import type { AppRole } from "@/lib/auth/permissions";
+import { getPasswordRedirectTo } from "@/lib/auth/password-redirect";
 import { requirePermission } from "@/lib/auth/session";
-import { getPublicEnv } from "@/lib/env/public";
 import { emptyToNull, type ActionResult } from "@/lib/records/shared";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 import {
   inviteUserSchema,
@@ -56,11 +57,10 @@ export async function inviteUser(
     return { ok: false, error: "Já existe um usuário com este e-mail." };
   }
 
-  const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   const { data: invited, error: inviteError } =
     await admin.auth.admin.inviteUserByEmail(normalizedEmail, {
       data: { full_name },
-      redirectTo: `${appUrl}/login`,
+      redirectTo: getPasswordRedirectTo(),
     });
 
   if (inviteError || !invited.user) {
@@ -202,5 +202,62 @@ export async function updateUser(
 
   revalidatePath("/admin/usuarios");
   revalidatePath(`/admin/usuarios/${id}`);
+  return { ok: true, id };
+}
+
+export async function sendPasswordReset(
+  id: string,
+): Promise<ActionResult> {
+  const session = await requirePermission("users:manage");
+  const admin = createAdminClient();
+
+  const { data: current, error: currentError } = await admin
+    .from("profiles")
+    .select("id, role, email, is_active")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (currentError) {
+    return { ok: false, error: currentError.message };
+  }
+
+  if (!current) {
+    return { ok: false, error: "Usuário não encontrado." };
+  }
+
+  if (!canManageTarget(session.role, current.role)) {
+    return {
+      ok: false,
+      error: "Você não pode redefinir a senha deste usuário.",
+    };
+  }
+
+  if (!current.is_active) {
+    return {
+      ok: false,
+      error: "Ative o usuário antes de enviar o link de senha.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(current.email, {
+    redirectTo: getPasswordRedirectTo(),
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: error.message || "Falha ao enviar o link de redefinição.",
+    };
+  }
+
+  await recordAudit(admin, {
+    actorId: session.userId,
+    action: "user.password_reset_request",
+    entityType: "profile",
+    entityId: id,
+    metadata: { email: current.email },
+  });
+
   return { ok: true, id };
 }

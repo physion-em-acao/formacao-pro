@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
+import { AdminSelectField } from "@/components/admin/admin-select-field";
 import { FormFooterActions } from "@/components/admin/form-footer-actions";
 import {
   formFullWidthClassName,
   formSurfaceClassName,
-  nativeSelectClassName,
 } from "@/components/admin/form-styles";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -90,14 +90,20 @@ export function ReleaseForm({
 
       <div className="flex flex-col gap-1.5">
         <Label>Curso</Label>
-        <select className={nativeSelectClassName} {...form.register("course_id")}>
-          <option value="">Selecione</option>
-          {courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {course.name}
-            </option>
-          ))}
-        </select>
+        <AdminSelectField
+          value={form.watch("course_id")}
+          onValueChange={(value) =>
+            form.setValue("course_id", value, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          emptyLabel="Selecione"
+          options={courses.map((course) => ({
+            value: course.id,
+            label: course.name,
+          }))}
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Tema / título</Label>
@@ -117,15 +123,24 @@ export function ReleaseForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Status</Label>
-        <select className={nativeSelectClassName} {...form.register("status")}>
-          <option value="planned">Planejado</option>
-          <option value="announced">Anunciado</option>
-          <option value="live_scheduled">Live agendada</option>
-          <option value="live_completed">Live realizada</option>
-          <option value="recording_pending">Gravação pendente</option>
-          <option value="published">Publicado</option>
-          <option value="canceled">Cancelado</option>
-        </select>
+        <AdminSelectField
+          value={form.watch("status")}
+          onValueChange={(value) =>
+            form.setValue("status", value as MonthlyReleaseFormInput["status"], {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          options={[
+            { value: "planned", label: "Planejado" },
+            { value: "announced", label: "Anunciado" },
+            { value: "live_scheduled", label: "Live agendada" },
+            { value: "live_completed", label: "Live realizada" },
+            { value: "recording_pending", label: "Gravação pendente" },
+            { value: "published", label: "Publicado" },
+            { value: "canceled", label: "Cancelado" },
+          ]}
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Data e horário da live</Label>

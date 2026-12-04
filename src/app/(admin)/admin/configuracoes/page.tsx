@@ -3,12 +3,6 @@ import { DataPanel } from "@/components/admin/data-panel";
 import { PageHeader } from "@/components/admin/page-header";
 import { RulesForm } from "@/components/releases/rules-form";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import {
@@ -54,7 +48,7 @@ async function SettingsContent() {
         title="Comunicações dos lançamentos"
         description="Antecedência das comunicações (não fixa no código)."
       >
-        <div className="p-4">
+        <div className="p-4 lg:p-5">
           <RulesForm rules={rules} />
         </div>
       </DataPanel>
@@ -65,28 +59,33 @@ async function SettingsContent() {
             title="Integrações"
             description="Situação da configuração de Supabase, Mailchimp, Eduzz e WhatsApp."
           >
-            <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="divide-y divide-border-subtle">
               {statuses.map((integration) => {
                 const badge = STATE_BADGE[integration.state];
 
                 return (
-                  <Card key={integration.id} size="sm">
-                    <CardHeader className="gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <CardTitle className="text-base">
+                  <li
+                    key={integration.id}
+                    className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:items-start sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold text-foreground">
                           {integration.name}
-                        </CardTitle>
+                        </h3>
                         <Badge variant={badge.variant}>{badge.label}</Badge>
                       </div>
-                      <CardDescription>{integration.purpose}</CardDescription>
+                      <p className="text-sm text-muted-foreground">
+                        {integration.purpose}
+                      </p>
                       <p className="text-sm text-muted-foreground">
                         {integration.detail}
                       </p>
-                    </CardHeader>
-                  </Card>
+                    </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </DataPanel>
         </section>
       ) : null}

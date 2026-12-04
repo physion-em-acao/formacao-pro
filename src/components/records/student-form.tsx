@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
+import { AdminSelectField } from "@/components/admin/admin-select-field";
 import { FormFooterActions } from "@/components/admin/form-footer-actions";
 import {
   formFullWidthClassName,
   formSurfaceClassName,
-  nativeSelectClassName,
 } from "@/components/admin/form-styles";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -106,10 +106,19 @@ export function StudentForm({
 
       <div className="flex flex-col gap-1.5">
         <Label>Status</Label>
-        <select className={nativeSelectClassName} {...form.register("status")}>
-          <option value="active">Ativo</option>
-          <option value="inactive">Inativo</option>
-        </select>
+        <AdminSelectField
+          value={form.watch("status")}
+          onValueChange={(value) =>
+            form.setValue("status", value as StudentFormInput["status"], {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          options={[
+            { value: "active", label: "Ativo" },
+            { value: "inactive", label: "Inativo" },
+          ]}
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">

@@ -72,6 +72,17 @@
   --radius-2xl: calc(var(--radius) * 1.5);
   --radius-3xl: calc(var(--radius) * 1.75);
   --radius-4xl: calc(var(--radius) * 2);
+  --shadow-form: var(--shadow-form);
+  --shadow-panel: var(--shadow-panel);
+  --shadow-card: var(--shadow-card);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-dialog: var(--shadow-dialog);
+  --shadow-tooltip: var(--shadow-tooltip);
+  --shadow-avatar: var(--shadow-avatar);
+  --shadow-nav-active: var(--shadow-nav-active);
+  --shadow-mark-inset: var(--shadow-mark-inset);
+  --color-mark: var(--mark-bg);
+  --color-chart-bar-muted: var(--chart-bar-muted);
 }
 
 :root {
@@ -109,6 +120,21 @@
   --border-default: #29292d;
   --border-subtle: #222225;
   --border-gold: #c99a20;
+
+  /* Brand mark + chart accents (same palette, named roles) */
+  --mark-bg: #0a0a0c;
+  --chart-bar-muted: rgba(201, 154, 32, 0.35);
+
+  /* Elevation shadows (visual values unchanged) */
+  --shadow-form: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.22);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.5);
+  --shadow-tooltip: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --shadow-avatar: 0 8px 20px rgba(0, 0, 0, 0.35);
+  --shadow-nav-active: 0 6px 18px rgba(201, 154, 32, 0.32);
+  --shadow-mark-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
   /* Semantic shadcn mapping */
   --background: var(--bg-primary);
@@ -183,4 +209,160 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+@layer components {
+  .auth-shell {
+    background:
+      radial-gradient(
+        70% 55% at 50% 28%,
+        rgba(201, 154, 32, 0.12),
+        transparent 62%
+      ),
+      radial-gradient(
+        120% 80% at 0% 0%,
+        rgba(32, 32, 36, 0.9),
+        transparent 55%
+      ),
+      linear-gradient(165deg, #121214 0%, #0b0b0d 46%, #0e0e10 100%);
+  }
+
+  @media (min-width: 1024px) {
+    .auth-shell {
+      background:
+        radial-gradient(
+          46% 58% at 24% 42%,
+          rgba(201, 154, 32, 0.14),
+          transparent 62%
+        ),
+        radial-gradient(
+          40% 50% at 78% 48%,
+          rgba(201, 154, 32, 0.06),
+          transparent 68%
+        ),
+        radial-gradient(
+          120% 80% at 0% 0%,
+          rgba(32, 32, 36, 0.9),
+          transparent 55%
+        ),
+        linear-gradient(165deg, #121214 0%, #0b0b0d 46%, #0e0e10 100%);
+    }
+  }
+
+  .auth-shell-glow {
+    pointer-events: none;
+    position: absolute;
+    top: 12%;
+    left: 50%;
+    width: min(26rem, 88%);
+    height: min(26rem, 88%);
+    translate: -50% 0;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle,
+      rgba(201, 154, 32, 0.2),
+      rgba(201, 154, 32, 0.05) 42%,
+      transparent 70%
+    );
+    filter: blur(10px);
+    animation: auth-glow-pulse 10s ease-in-out infinite alternate;
+  }
+
+  @media (min-width: 1024px) {
+    .auth-shell-glow {
+      top: 28%;
+      left: 24%;
+      width: min(30rem, 42vw);
+      height: min(30rem, 42vw);
+      translate: -50% -42%;
+    }
+  }
+
+  .auth-shell-vignette {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.16),
+        transparent 24%,
+        transparent 76%,
+        rgba(0, 0, 0, 0.16)
+      ),
+      radial-gradient(
+        120% 100% at 50% 100%,
+        rgba(0, 0, 0, 0.4),
+        transparent 58%
+      );
+  }
+
+  .auth-shell-sheen {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    opacity: 0.35;
+    background: linear-gradient(
+      115deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.025) 48%,
+      transparent 62%
+    );
+  }
+
+  .auth-hero-aura {
+    position: absolute;
+    inset: 12%;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle,
+      rgba(201, 154, 32, 0.28),
+      transparent 68%
+    );
+    filter: blur(12px);
+  }
+
+  .auth-fade-in {
+    animation: auth-fade-in 560ms ease-out both;
+  }
+
+  .auth-fade-up {
+    animation: auth-fade-up 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .auth-fade-up-delay {
+    animation-delay: 90ms;
+  }
+
+  @keyframes auth-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes auth-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes auth-glow-pulse {
+    from {
+      opacity: 0.72;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+  }
+
 }

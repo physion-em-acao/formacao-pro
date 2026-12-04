@@ -47,7 +47,7 @@ export function ListPagination({
       : null;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border-subtle px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+    <div className="flex flex-col gap-2 border-t border-border-subtle px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
       <p className="text-center text-xs text-muted-foreground sm:text-left">
         <span className="sm:hidden">
           {from}–{to} de {total}
@@ -62,26 +62,26 @@ export function ListPagination({
         {prevHref ? (
           <Button
             variant="secondary"
-            className="h-11 w-full sm:h-8 sm:w-auto"
+            className="h-11 w-full sm:h-10 sm:w-auto"
             render={<Link href={prevHref} />}
           >
             Anterior
           </Button>
         ) : (
-          <Button variant="secondary" className="h-11 w-full sm:h-8 sm:w-auto" disabled>
+          <Button variant="secondary" className="h-11 w-full sm:h-10 sm:w-auto" disabled>
             Anterior
           </Button>
         )}
         {nextHref ? (
           <Button
             variant="secondary"
-            className="h-11 w-full sm:h-8 sm:w-auto"
+            className="h-11 w-full sm:h-10 sm:w-auto"
             render={<Link href={nextHref} />}
           >
             Próxima
           </Button>
         ) : (
-          <Button variant="secondary" className="h-11 w-full sm:h-8 sm:w-auto" disabled>
+          <Button variant="secondary" className="h-11 w-full sm:h-10 sm:w-auto" disabled>
             Próxima
           </Button>
         )}

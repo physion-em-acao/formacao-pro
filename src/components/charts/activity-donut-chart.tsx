@@ -1,6 +1,9 @@
 "use client";
 
+import { PieChart as PieChartIcon } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 
 export interface ActivitySlice {
   name: string;
@@ -25,14 +28,17 @@ export function ActivityDonutChart({
 
   if (filtered.length === 0) {
     return (
-      <p className="py-10 text-center text-sm text-muted-foreground">
-        Sem dados para exibir o gráfico.
-      </p>
+      <ListEmptyState
+        icon={PieChartIcon}
+        title="Sem dados no gráfico"
+        message="Ainda não há matrículas suficientes para montar o mix de status."
+        action={{ href: "/admin/matriculas", label: "Ver matrículas" }}
+      />
     );
   }
 
   return (
-    <div className="relative mx-auto h-full min-h-[14rem] w-full max-w-sm">
+    <div className="relative mx-auto h-64 w-full max-w-sm">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
@@ -55,7 +61,7 @@ export function ActivityDonutChart({
               borderRadius: 12,
               color: "var(--text-primary)",
               fontSize: 12,
-              boxShadow: "0 12px 32px rgba(0,0,0,0.4)",
+              boxShadow: "var(--shadow-tooltip)",
             }}
           />
         </PieChart>

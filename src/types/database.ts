@@ -215,6 +215,36 @@ export interface Database {
           },
         ];
       };
+      eduzz_sales: {
+        Row: {
+          id: string;
+          eduzz_sale_id: string;
+          course_id: string | null;
+          student_id: string | null;
+          enrollment_id: string | null;
+          status: string;
+          amount_cents: number;
+          currency: string;
+          paid_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          eduzz_sale_id: string;
+          course_id?: string | null;
+          student_id?: string | null;
+          enrollment_id?: string | null;
+          status: string;
+          amount_cents: number;
+          currency?: string;
+          paid_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["eduzz_sales"]["Insert"]>;
+        Relationships: [];
+      };
       webhook_events: {
         Row: {
           id: string;

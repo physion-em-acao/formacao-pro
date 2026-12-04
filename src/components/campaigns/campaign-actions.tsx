@@ -23,7 +23,11 @@ export function CampaignActions({ campaignId }: CampaignActionsProps) {
   function run(action: () => Promise<{ ok: boolean; error?: string }>) {
     startTransition(async () => {
       const result = await action();
-      setMessage(result.ok ? "Atualizado." : result.error ?? "Falha.");
+      setMessage(
+        result.ok
+          ? "Status da campanha atualizado."
+          : result.error ?? "Não foi possível atualizar. Tente novamente.",
+      );
       router.refresh();
     });
   }

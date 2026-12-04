@@ -119,7 +119,7 @@ export function MetricCard({
     <Link
       href={href}
       className={cn(
-        "block h-full rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        "block h-full rounded-[inherit] outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         className,
       )}
     >

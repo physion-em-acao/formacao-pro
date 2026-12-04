@@ -1,8 +1,10 @@
+import { Users } from "lucide-react";
 import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -105,9 +107,16 @@ async function StudentsContent({
       courseId ||
       pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyTitle = hasActiveFilters
+    ? "Nenhum aluno encontrado"
+    : "Nenhum aluno ainda";
   const emptyMessage = hasActiveFilters
-    ? "Nenhum aluno encontrado com esses filtros."
-    : "Nenhum aluno cadastrado.";
+    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+    : "Cadastre o primeiro aluno ou aguarde a sincronização com a Eduzz.";
+  const emptyAction = hasActiveFilters
+    ? { href: "/admin/alunos", label: "Limpar filtros" }
+    : { href: "/admin/alunos/novo", label: "Novo aluno" };
+  const emptyIcon = Users;
 
   return (
     <>
@@ -119,53 +128,61 @@ async function StudentsContent({
         }
       />
 
-      <ListFilters
-        action="/admin/alunos"
-        clearHref="/admin/alunos"
-        search={{
-          defaultValue: q,
-          placeholder: "Nome ou e-mail",
-        }}
-        selects={[
-          {
-            name: "status",
-            label: "Cadastro",
-            defaultValue: status,
-            emptyLabel: "Todos os cadastros",
-            options: STUDENT_STATUSES.map((value) => ({
-              value,
-              label: STUDENT_STATUS_LABELS[value],
-            })),
-          },
-          {
-            name: "matricula",
-            label: "Matrícula",
-            defaultValue: enrollmentStatus,
-            emptyLabel: "Todas as matrículas",
-            options: ENROLLMENT_STATUSES.map((value) => ({
-              value,
-              label: ENROLLMENT_STATUS_LABELS[value],
-            })),
-          },
-          {
-            name: "curso",
-            label: "Curso",
-            defaultValue: courseId,
-            emptyLabel: "Todos os cursos",
-            options: courses.map((course) => ({
-              value: course.id,
-              label: course.name,
-            })),
-          },
-        ]}
-        pageSize={pageSize}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      <DataPanel>
+      <DataPanel
+        toolbar={
+          <ListFilters
+            variant="embedded"
+            action="/admin/alunos"
+            clearHref="/admin/alunos"
+            search={{
+              defaultValue: q,
+              placeholder: "Nome ou e-mail",
+            }}
+            selects={[
+              {
+                name: "status",
+                label: "Cadastro",
+                defaultValue: status,
+                emptyLabel: "Todos os cadastros",
+                options: STUDENT_STATUSES.map((value) => ({
+                  value,
+                  label: STUDENT_STATUS_LABELS[value],
+                })),
+              },
+              {
+                name: "matricula",
+                label: "Matrícula",
+                defaultValue: enrollmentStatus,
+                emptyLabel: "Todas as matrículas",
+                options: ENROLLMENT_STATUSES.map((value) => ({
+                  value,
+                  label: ENROLLMENT_STATUS_LABELS[value],
+                })),
+              },
+              {
+                name: "curso",
+                label: "Curso",
+                defaultValue: courseId,
+                emptyLabel: "Todos os cursos",
+                options: courses.map((course) => ({
+                  value: course.id,
+                  label: course.name,
+                })),
+              },
+            ]}
+            pageSize={pageSize}
+            hasActiveFilters={hasActiveFilters}
+          />
+        }
+      >
         <div className="md:hidden">
           {result.items.length === 0 ? (
-            <ListMobileEmpty message={emptyMessage} />
+            <ListMobileEmpty
+              title={emptyTitle}
+              message={emptyMessage}
+              icon={emptyIcon}
+              action={emptyAction}
+            />
           ) : (
             <div className="divide-y divide-border-subtle">
               {result.items.map((student) => (
@@ -217,8 +234,14 @@ async function StudentsContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground">
-                    {emptyMessage}
+                  <TableCell colSpan={6}>
+                    <ListEmptyState
+                      title={emptyTitle}
+                      message={emptyMessage}
+                      icon={emptyIcon}
+                      action={emptyAction}
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

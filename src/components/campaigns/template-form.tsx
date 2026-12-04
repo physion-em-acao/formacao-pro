@@ -6,12 +6,14 @@ import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
 import { FormFooterActions } from "@/components/admin/form-footer-actions";
+import { formSurfaceStackedClassName } from "@/components/admin/form-styles";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { updateTemplate } from "@/lib/campaigns/actions";
 import type { MessageTemplate } from "@/lib/campaigns/queries";
 import {
@@ -72,7 +74,7 @@ export function TemplateForm({ template }: TemplateFormProps) {
     <div className="grid gap-8 lg:grid-cols-2">
       <form
         onSubmit={onSubmit}
-        className="flex h-full flex-col gap-4 rounded-2xl border border-border-subtle bg-card p-5 shadow-[0_8px_24px_rgba(0,0,0,0.18)] lg:p-6"
+        className={cn(formSurfaceStackedClassName, "h-full")}
       >
         {form.formState.errors.root ? (
           <Alert variant="destructive">

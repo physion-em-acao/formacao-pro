@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
+import { AdminSelectField } from "@/components/admin/admin-select-field";
 import { FormFooterActions } from "@/components/admin/form-footer-actions";
 import {
   formFullWidthClassName,
   formSurfaceClassName,
-  nativeSelectClassName,
 } from "@/components/admin/form-styles";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -70,17 +70,20 @@ export function ContentCreateForm({
 
       <div className={cn("flex flex-col gap-1.5", formFullWidthClassName)}>
         <Label>Lançamento</Label>
-        <select
-          className={nativeSelectClassName}
-          {...form.register("monthly_release_id")}
-        >
-          <option value="">Selecione</option>
-          {releases.map((release) => (
-            <option key={release.id} value={release.id}>
-              {release.title}
-            </option>
-          ))}
-        </select>
+        <AdminSelectField
+          value={form.watch("monthly_release_id")}
+          onValueChange={(value) =>
+            form.setValue("monthly_release_id", value, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          emptyLabel="Selecione"
+          options={releases.map((release) => ({
+            value: release.id,
+            label: release.title,
+          }))}
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -90,13 +93,23 @@ export function ContentCreateForm({
 
       <div className="flex flex-col gap-1.5">
         <Label>Tipo</Label>
-        <select className={nativeSelectClassName} {...form.register("content_type")}>
-          <option value="video">Vídeo</option>
-          <option value="pdf">PDF</option>
-          <option value="material">Material</option>
-          <option value="link">Link</option>
-          <option value="other">Outro</option>
-        </select>
+        <AdminSelectField
+          value={form.watch("content_type")}
+          onValueChange={(value) =>
+            form.setValue(
+              "content_type",
+              value as ReleaseContentFormInput["content_type"],
+              { shouldDirty: true, shouldValidate: true },
+            )
+          }
+          options={[
+            { value: "video", label: "Vídeo" },
+            { value: "pdf", label: "PDF" },
+            { value: "material", label: "Material" },
+            { value: "link", label: "Link" },
+            { value: "other", label: "Outro" },
+          ]}
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">

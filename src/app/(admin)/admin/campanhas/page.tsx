@@ -1,8 +1,10 @@
+import { Mail } from "lucide-react";
 import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -63,9 +65,16 @@ async function CampaignsContent({
   const hasActiveFilters = Boolean(
     q || status || pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyTitle = hasActiveFilters
+    ? "Nenhuma campanha encontrada"
+    : "Nenhuma campanha ainda";
   const emptyMessage = hasActiveFilters
-    ? "Nenhuma campanha encontrada com esses filtros."
-    : "Nenhuma campanha criada.";
+    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+    : "Crie a primeira campanha para preparar o envio no Mailchimp.";
+  const emptyAction = hasActiveFilters
+    ? { href: "/admin/campanhas", label: "Limpar filtros" }
+    : { href: "/admin/campanhas/nova", label: "Nova campanha" };
+  const emptyIcon = Mail;
 
   return (
     <>
@@ -79,33 +88,41 @@ async function CampaignsContent({
         }
       />
 
-      <ListFilters
-        action="/admin/campanhas"
-        clearHref="/admin/campanhas"
-        search={{
-          defaultValue: q,
-          placeholder: "Nome, assunto ou ID Mailchimp",
-        }}
-        selects={[
-          {
-            name: "status",
-            label: "Status",
-            defaultValue: status,
-            emptyLabel: "Todos os status",
-            options: CAMPAIGN_STATUSES.map((value) => ({
-              value,
-              label: CAMPAIGN_STATUS_LABELS[value],
-            })),
-          },
-        ]}
-        pageSize={pageSize}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      <DataPanel>
+      <DataPanel
+        toolbar={
+          <ListFilters
+            variant="embedded"
+            action="/admin/campanhas"
+            clearHref="/admin/campanhas"
+            search={{
+              defaultValue: q,
+              placeholder: "Nome, assunto ou ID Mailchimp",
+            }}
+            selects={[
+              {
+                name: "status",
+                label: "Status",
+                defaultValue: status,
+                emptyLabel: "Todos os status",
+                options: CAMPAIGN_STATUSES.map((value) => ({
+                  value,
+                  label: CAMPAIGN_STATUS_LABELS[value],
+                })),
+              },
+            ]}
+            pageSize={pageSize}
+            hasActiveFilters={hasActiveFilters}
+          />
+        }
+      >
         <div className="md:hidden">
           {result.items.length === 0 ? (
-            <ListMobileEmpty message={emptyMessage} />
+            <ListMobileEmpty
+              title={emptyTitle}
+              message={emptyMessage}
+              icon={emptyIcon}
+              action={emptyAction}
+            />
           ) : (
             <div className="divide-y divide-border-subtle">
               {result.items.map((campaign) => (
@@ -145,8 +162,14 @@ async function CampaignsContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
-                    {emptyMessage}
+                  <TableCell colSpan={5}>
+                    <ListEmptyState
+                      title={emptyTitle}
+                      message={emptyMessage}
+                      icon={emptyIcon}
+                      action={emptyAction}
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

@@ -17,7 +17,7 @@ export function DashboardSection({
   children,
 }: DashboardSectionProps) {
   return (
-    <section className={cn("flex h-full flex-col gap-3", className)}>
+    <section className={cn("flex flex-col gap-3", className)}>
       <div className="flex shrink-0 items-end justify-between gap-3 px-0.5">
         <div className="min-w-0">
           <h2 className="text-[0.6875rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
@@ -29,7 +29,7 @@ export function DashboardSection({
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
-      <div className="min-h-0 flex-1">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </section>
   );
 }

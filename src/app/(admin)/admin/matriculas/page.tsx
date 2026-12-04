@@ -1,8 +1,10 @@
+import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -71,9 +73,16 @@ async function EnrollmentsContent({
   const hasActiveFilters = Boolean(
     q || status || courseId || pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyTitle = hasActiveFilters
+    ? "Nenhuma matrícula encontrada"
+    : "Nenhuma matrícula ainda";
   const emptyMessage = hasActiveFilters
-    ? "Nenhuma matrícula encontrada com esses filtros."
-    : "Nenhuma matrícula cadastrada.";
+    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+    : "Crie a primeira matrícula para vincular alunos aos cursos.";
+  const emptyAction = hasActiveFilters
+    ? { href: "/admin/matriculas", label: "Limpar filtros" }
+    : { href: "/admin/matriculas/nova", label: "Nova matrícula" };
+  const emptyIcon = ClipboardList;
 
   return (
     <>
@@ -87,43 +96,51 @@ async function EnrollmentsContent({
         }
       />
 
-      <ListFilters
-        action="/admin/matriculas"
-        clearHref="/admin/matriculas"
-        search={{
-          defaultValue: q,
-          placeholder: "Aluno (nome ou e-mail)",
-        }}
-        selects={[
-          {
-            name: "status",
-            label: "Status",
-            defaultValue: status,
-            emptyLabel: "Todos os status",
-            options: ENROLLMENT_STATUSES.map((value) => ({
-              value,
-              label: ENROLLMENT_STATUS_LABELS[value],
-            })),
-          },
-          {
-            name: "curso",
-            label: "Curso",
-            defaultValue: courseId,
-            emptyLabel: "Todos os cursos",
-            options: courses.map((course) => ({
-              value: course.id,
-              label: course.name,
-            })),
-          },
-        ]}
-        pageSize={pageSize}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      <DataPanel>
+      <DataPanel
+        toolbar={
+          <ListFilters
+            variant="embedded"
+            action="/admin/matriculas"
+            clearHref="/admin/matriculas"
+            search={{
+              defaultValue: q,
+              placeholder: "Aluno (nome ou e-mail)",
+            }}
+            selects={[
+              {
+                name: "status",
+                label: "Status",
+                defaultValue: status,
+                emptyLabel: "Todos os status",
+                options: ENROLLMENT_STATUSES.map((value) => ({
+                  value,
+                  label: ENROLLMENT_STATUS_LABELS[value],
+                })),
+              },
+              {
+                name: "curso",
+                label: "Curso",
+                defaultValue: courseId,
+                emptyLabel: "Todos os cursos",
+                options: courses.map((course) => ({
+                  value: course.id,
+                  label: course.name,
+                })),
+              },
+            ]}
+            pageSize={pageSize}
+            hasActiveFilters={hasActiveFilters}
+          />
+        }
+      >
         <div className="md:hidden">
           {result.items.length === 0 ? (
-            <ListMobileEmpty message={emptyMessage} />
+            <ListMobileEmpty
+              title={emptyTitle}
+              message={emptyMessage}
+              icon={emptyIcon}
+              action={emptyAction}
+            />
           ) : (
             <div className="divide-y divide-border-subtle">
               {result.items.map((enrollment) => (
@@ -168,8 +185,14 @@ async function EnrollmentsContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
-                    {emptyMessage}
+                  <TableCell colSpan={5}>
+                    <ListEmptyState
+                      title={emptyTitle}
+                      message={emptyMessage}
+                      icon={emptyIcon}
+                      action={emptyAction}
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

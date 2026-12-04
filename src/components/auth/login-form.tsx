@@ -1,9 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTransition } from "react";
+import Link from "next/link";
+import { useId, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
+import { PasswordField } from "@/components/auth/password-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +20,8 @@ interface LoginFormProps {
 
 export function LoginForm({ next, disabled = false }: LoginFormProps) {
   const [pending, startTransition] = useTransition();
+  const emailErrorId = useId();
+  const rootErrorId = useId();
   const {
     register,
     handleSubmit,
@@ -37,10 +41,17 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
     });
   });
 
+  const { ref: passwordRef, ...passwordRegister } = register("password");
+
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-col gap-5"
+      noValidate
+      aria-describedby={errors.root ? rootErrorId : undefined}
+    >
       {errors.root ? (
-        <Alert variant="destructive">
+        <Alert variant="destructive" id={rootErrorId}>
           <AlertDescription>{errors.root.message}</AlertDescription>
         </Alert>
       ) : null}
@@ -50,32 +61,50 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
         <Input
           id="email"
           type="email"
+          inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="next"
           aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? emailErrorId : undefined}
           disabled={disabled}
           {...register("email")}
         />
         {errors.email ? (
-          <p className="text-xs text-destructive">{errors.email.message}</p>
+          <p id={emailErrorId} className="text-xs text-destructive" role="alert">
+            {errors.email.message}
+          </p>
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="password">Senha</Label>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          aria-invalid={Boolean(errors.password)}
-          disabled={disabled}
-          {...register("password")}
-        />
-        {errors.password ? (
-          <p className="text-xs text-destructive">{errors.password.message}</p>
-        ) : null}
-      </div>
+      <PasswordField
+        id="password"
+        label="Senha"
+        autoComplete="current-password"
+        enterKeyHint="go"
+        disabled={disabled}
+        error={errors.password?.message}
+        trailingSlot={
+          <Link
+            href="/login/recuperar"
+            className="text-xs font-medium text-primary transition-colors hover:text-primary-hover"
+          >
+            Esqueci minha senha
+          </Link>
+        }
+        ref={passwordRef}
+        {...passwordRegister}
+      />
 
-      <Button type="submit" size="lg" disabled={disabled || pending}>
+      <Button
+        type="submit"
+        size="lg"
+        className="mt-1 w-full"
+        disabled={disabled || pending}
+        aria-busy={pending}
+      >
         {pending ? "Entrando..." : "Entrar"}
       </Button>
     </form>

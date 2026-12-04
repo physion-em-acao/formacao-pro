@@ -1,4 +1,4 @@
-import { adminNavItems } from "@/config/navigation";
+import { adminNavGroups, adminNavItems } from "@/config/navigation";
 import { can } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -6,8 +6,22 @@ import { SidebarPanel } from "./sidebar-panel";
 
 export async function AdminSidebar() {
   const session = await requireAdmin();
+
+  const groupLockedHrefs = new Set(
+    adminNavGroups
+      .filter((group) => {
+        const required = group.requireAnyPermission;
+        if (!required || required.length === 0) return false;
+        return !required.some((permission) => can(session.role, permission));
+      })
+      .flatMap((group) => group.items.map((item) => item.href)),
+  );
+
   const allowedHrefs = adminNavItems
-    .filter((item) => can(session.role, item.permission))
+    .filter(
+      (item) =>
+        can(session.role, item.permission) && !groupLockedHrefs.has(item.href),
+    )
     .map((item) => item.href);
 
   return (

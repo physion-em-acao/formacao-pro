@@ -3,10 +3,13 @@ import {
   CalendarDays,
   ClipboardList,
   FileText,
+  FolderKanban,
   Gauge,
   Library,
   Mail,
+  Megaphone,
   Settings,
+  Settings2,
   Shield,
   Users,
   type LucideIcon,
@@ -22,6 +25,20 @@ export interface AdminNavItem {
   icon: LucideIcon;
   /** Etapa do plano em que o módulo passa a funcionar. */
   stage: number;
+}
+
+/** Mesa de trabalho: agrupamento colapsável da sidebar (máx. 2 níveis). */
+export interface AdminNavGroup {
+  id: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  items: readonly AdminNavItem[];
+  /**
+   * Se definido, o grupo só aparece quando o usuário tem ao menos uma destas
+   * permissões (além dos itens filtrados individualmente).
+   */
+  requireAnyPermission?: readonly Permission[];
 }
 
 export const adminNavItems: readonly AdminNavItem[] = [
@@ -59,7 +76,7 @@ export const adminNavItems: readonly AdminNavItem[] = [
   },
   {
     href: "/admin/lancamentos",
-    label: "Lançamentos Mensais",
+    label: "Lançamentos",
     description: "Calendário de lives por curso, reagendamentos e gravações.",
     permission: "records:view",
     icon: CalendarDays,
@@ -107,12 +124,70 @@ export const adminNavItems: readonly AdminNavItem[] = [
   },
 ];
 
-export function getNavItem(href: string): AdminNavItem {
+const byHref = (href: string) => {
   const item = adminNavItems.find((navItem) => navItem.href === href);
-
-  if (!item) {
-    throw new Error(`Item de navegação não registrado: ${href}`);
-  }
-
+  if (!item) throw new Error(`Item de navegação não registrado: ${href}`);
   return item;
+};
+
+/**
+ * Mesas de trabalho da sidebar.
+ * Dashboard fica fora dos grupos (atalho permanente).
+ * Cada grupo abre/fecha em accordion; item ativo força o grupo aberto.
+ */
+export const adminNavGroups: readonly AdminNavGroup[] = [
+  {
+    id: "gerenciamento",
+    label: "Gerenciamento",
+    description: "Cadastros da base: alunos, cursos e matrículas.",
+    icon: FolderKanban,
+    items: [
+      byHref("/admin/alunos"),
+      byHref("/admin/cursos"),
+      byHref("/admin/matriculas"),
+    ],
+  },
+  {
+    id: "operacao",
+    label: "Operação",
+    description: "Lives, gravações e conteúdos do calendário.",
+    icon: CalendarDays,
+    items: [byHref("/admin/lancamentos"), byHref("/admin/conteudos")],
+  },
+  {
+    id: "comunicacao",
+    label: "Comunicação",
+    description: "Campanhas e modelos de mensagem.",
+    icon: Megaphone,
+    items: [byHref("/admin/campanhas"), byHref("/admin/templates")],
+  },
+  {
+    id: "sistema",
+    label: "Sistema",
+    description: "Usuários do painel, comunicações e integrações.",
+    icon: Settings2,
+    requireAnyPermission: ["users:manage", "settings:manage"],
+    items: [byHref("/admin/usuarios"), byHref("/admin/configuracoes")],
+  },
+];
+
+/** Atalho permanente acima das mesas (não entra em accordion). */
+export const adminNavHome = byHref("/admin");
+
+export function getNavItem(href: string): AdminNavItem {
+  return byHref(href);
+}
+
+export function isNavItemActive(pathname: string, href: string): boolean {
+  if (href === "/admin") return pathname === "/admin";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function findNavGroupIdForPath(pathname: string): string | null {
+  for (const group of adminNavGroups) {
+    if (group.items.some((item) => isNavItemActive(pathname, item.href))) {
+      return group.id;
+    }
+  }
+  return null;
 }

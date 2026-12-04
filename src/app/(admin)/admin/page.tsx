@@ -53,6 +53,8 @@ export default function DashboardPage() {
 async function DashboardContent() {
   const session = await requirePermission("records:view");
   const firstName = (session.fullName ?? session.email).split(" ")[0];
+  const canViewSales = can(session.role, "sales:view");
+  const canManageSettings = can(session.role, "settings:manage");
 
   const [
     studentsByStatus,
@@ -67,7 +69,7 @@ async function DashboardContent() {
   ] = await Promise.all([
     countStudentsByEnrollmentStatus(),
     countEnrollmentsByStatus(),
-    getSalesTotals(),
+    canViewSales ? getSalesTotals() : Promise.resolve(null),
     countActiveEnrollmentsByCourse(),
     getEnrollmentEvolution(),
     countUpcomingLives(),
@@ -115,12 +117,15 @@ async function DashboardContent() {
     <div className="space-y-8">
       <PageHeader
         title={`Olá, ${firstName}`}
-        description="Receita, saúde da base e o que precisa de atenção hoje."
+        description={
+          canViewSales
+            ? "Receita, saúde da base e o que precisa de atenção hoje."
+            : "Saúde da base e o que precisa de atenção hoje."
+        }
         actions={
-          can(session.role, "settings:manage") ? (
+          canManageSettings ? (
             <Button
               variant="secondary"
-              size="sm"
               render={<Link href="/admin/configuracoes" />}
             >
               Configurações
@@ -129,27 +134,29 @@ async function DashboardContent() {
         }
       />
 
-      <DashboardSection
-        title="Receita"
-        description="Valores sincronizados das vendas Eduzz."
-      >
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <MetricCard
-            label="Total de vendas"
-            value={formatSaleBrl(salesTotals.totalCents)}
-            icon={Banknote}
-            tone="default"
-            emphasis
-          />
-          <MetricCard
-            label="Vendas do mês"
-            value={formatSaleBrl(salesTotals.monthCents)}
-            icon={CalendarRange}
-            tone="success"
-            emphasis
-          />
-        </div>
-      </DashboardSection>
+      {canViewSales && salesTotals ? (
+        <DashboardSection
+          title="Receita"
+          description="Valores sincronizados das vendas Eduzz."
+        >
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <MetricCard
+              label="Total de vendas"
+              value={formatSaleBrl(salesTotals.totalCents)}
+              icon={Banknote}
+              tone="default"
+              emphasis
+            />
+            <MetricCard
+              label="Vendas do mês"
+              value={formatSaleBrl(salesTotals.monthCents)}
+              icon={CalendarRange}
+              tone="success"
+              emphasis
+            />
+          </div>
+        </DashboardSection>
+      ) : null}
 
       <DashboardSection
         title="Base de alunos"
@@ -159,11 +166,7 @@ async function DashboardContent() {
             : "Base em dia — sem pendências críticas."
         }
         action={
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<Link href="/admin/alunos" />}
-          >
+          <Button variant="ghost" render={<Link href="/admin/alunos" />}>
             Ver alunos
           </Button>
         }
@@ -211,11 +214,12 @@ async function DashboardContent() {
 
       <div className="grid items-stretch gap-6 xl:grid-cols-[1.35fr_1fr]">
         <DashboardSection
+          className="h-full"
           title="Por curso"
           description="Matrículas ativas em cada formação."
         >
-          <DataPanel>
-            <div className="flex h-full min-h-[22rem] flex-1 flex-col p-4 pt-2">
+          <DataPanel className="h-full">
+            <div className="flex h-full min-h-[22rem] flex-col p-4 pt-2">
               <div className="min-h-0 flex-1">
                 <EnrollmentsByCourseChart data={byCourse} />
               </div>
@@ -224,12 +228,13 @@ async function DashboardContent() {
         </DashboardSection>
 
         <DashboardSection
+          className="h-full"
           title="Mix de status"
           description="Composição atual das matrículas."
         >
-          <DataPanel>
-            <div className="flex h-full min-h-[22rem] flex-1 flex-col p-4">
-              <div className="min-h-0 flex-1">
+          <DataPanel className="h-full">
+            <div className="flex h-full min-h-[22rem] flex-col p-4">
+              <div className="flex min-h-0 flex-1 items-center justify-center">
                 <ActivityDonutChart
                   centerLabel="Total"
                   centerValue={

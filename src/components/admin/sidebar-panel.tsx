@@ -48,7 +48,7 @@ export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
     <div className="flex h-full flex-col">
       <div
         className={cn(
-          "flex flex-col gap-5 px-1 pt-1 pb-6",
+          "flex flex-col gap-4 px-1 pt-1 pb-5",
           compact ? "items-center" : "items-stretch",
         )}
       >
@@ -87,12 +87,12 @@ export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
           </Button>
         </div>
 
-        <div className="flex flex-col items-center gap-2.5 text-center">
+        <div className="flex flex-col items-center gap-2 text-center">
           <div
             aria-hidden
             className={cn(
-              "flex items-center justify-center rounded-full border border-border-subtle bg-surface-elevated font-semibold text-primary shadow-[0_8px_20px_rgba(0,0,0,0.35)]",
-              compact ? "size-10 text-sm" : "size-16 text-lg",
+              "flex items-center justify-center rounded-full border border-border-subtle bg-surface-elevated font-semibold text-primary shadow-avatar",
+              compact ? "size-9 text-xs" : "size-12 text-sm",
             )}
             title={displayName}
           >
@@ -100,8 +100,10 @@ export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
           </div>
           {!compact ? (
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">Bem-vindo de volta,</p>
-              <p className="truncate text-base font-semibold text-foreground">
+              <p className="text-[0.6875rem] text-muted-foreground">
+                Bem-vindo,
+              </p>
+              <p className="truncate text-sm font-semibold text-foreground">
                 {displayName.includes("@") ? firstName : displayName}
               </p>
             </div>
@@ -109,7 +111,7 @@ export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-0.5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-0.5">
         <SidebarNav allowedHrefs={allowedHrefs} collapsed={compact} />
       </div>
 

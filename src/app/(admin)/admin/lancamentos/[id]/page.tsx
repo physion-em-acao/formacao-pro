@@ -1,7 +1,9 @@
+import { Library, Megaphone } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -66,7 +68,15 @@ async function ReleaseDetailContent({
         <DataPanel>
           <div className="md:hidden">
             {communications.length === 0 ? (
-              <ListMobileEmpty message="Nenhuma comunicação planejada." />
+              <ListMobileEmpty
+                icon={Megaphone}
+                title="Nenhuma comunicação planejada"
+                message="Defina as regras de antecedência para gerar o calendário deste lançamento."
+                action={{
+                  href: "/admin/configuracoes",
+                  label: "Ver regras de comunicação",
+                }}
+              />
             ) : (
               <div className="divide-y divide-border-subtle">
                 {communications.map((item) => (
@@ -100,23 +110,40 @@ async function ReleaseDetailContent({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {communications.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      {COMMUNICATION_TYPE_LABELS[item.communication_type]}
-                    </TableCell>
-                    <TableCell>
-                      {item.scheduled_at
-                        ? new Date(item.scheduled_at).toLocaleString("pt-BR")
-                        : "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">
-                        {COMMUNICATION_STATUS_LABELS[item.status]}
-                      </Badge>
+                {communications.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3}>
+                      <ListEmptyState
+                        icon={Megaphone}
+                        title="Nenhuma comunicação planejada"
+                        message="Defina as regras de antecedência para gerar o calendário deste lançamento."
+                        action={{
+                          href: "/admin/configuracoes",
+                          label: "Ver regras de comunicação",
+                        }}
+                        compact
+                      />
                     </TableCell>
                   </TableRow>
-                ))}
+                ) : (
+                  communications.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>
+                        {COMMUNICATION_TYPE_LABELS[item.communication_type]}
+                      </TableCell>
+                      <TableCell>
+                        {item.scheduled_at
+                          ? new Date(item.scheduled_at).toLocaleString("pt-BR")
+                          : "—"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">
+                          {COMMUNICATION_STATUS_LABELS[item.status]}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
               </TableBody>
             </Table>
           </div>
@@ -126,9 +153,12 @@ async function ReleaseDetailContent({
       <section className="mb-8">
         <h3 className="mb-3 font-medium">Conteúdos associados</h3>
         {contents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nenhum conteúdo vinculado. Cadastre em Conteúdos.
-          </p>
+          <ListEmptyState
+            icon={Library}
+            title="Nenhum conteúdo vinculado"
+            message="Cadastre aulas ou materiais e associe-os a este lançamento."
+            action={{ href: "/admin/conteudos/novo", label: "Novo conteúdo" }}
+          />
         ) : (
           <>
             <div className="md:hidden">

@@ -8,6 +8,7 @@ import type { Database, EnrollmentStatus } from "@/types/database";
 import { listEduzzSales, type EduzzSaleListItem } from "./client";
 import { upsertEnrollment } from "./enrollments";
 import { eduzzMoneyCurrency, eduzzMoneyToCents } from "./money";
+import { upsertEduzzSaleLedger } from "./sales-ledger";
 import { resolveOrCreateStudent } from "./students";
 import type { EduzzNormalizedEvent } from "./types";
 
@@ -153,6 +154,19 @@ export async function reconcileEduzzSales(
             status,
             event,
           });
+          if (event.amountCents != null) {
+            await upsertEduzzSaleLedger({
+              supabase,
+              eduzzSaleId: sale.id,
+              courseId: course.id,
+              studentId: student.id,
+              enrollmentId: upserted.id,
+              status: sale.status,
+              amountCents: event.amountCents,
+              currency: event.currency,
+              paidAt: event.occurredAt,
+            });
+          }
           report.synced += 1;
           await recordAudit(supabase, {
             actorId: null,
@@ -169,7 +183,30 @@ export async function reconcileEduzzSales(
         continue;
       }
 
-      // Assinatura é a fonte de verdade quando já há contract id vinculado.
+      // Ledger de receita: sempre 1 linha por sale_id (cobranças recorrentes inclusive).
+      if (!params.dryRun && event.amountCents != null) {
+        try {
+          await upsertEduzzSaleLedger({
+            supabase,
+            eduzzSaleId: sale.id,
+            courseId: course.id,
+            studentId: enrollment.student_id,
+            enrollmentId: enrollment.id,
+            status: sale.status,
+            amountCents: event.amountCents,
+            currency: event.currency,
+            paidAt: event.occurredAt,
+          });
+        } catch (err) {
+          report.errors.push(
+            err instanceof Error
+              ? err.message
+              : `Erro no ledger da venda ${sale.id}`,
+          );
+        }
+      }
+
+      // Assinatura é a fonte de verdade do status de acesso quando já há contract id.
       if (enrollment.eduzz_contract_id) {
         report.skipped += 1;
         continue;

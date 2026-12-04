@@ -1,8 +1,10 @@
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -71,9 +73,16 @@ async function MonthlyReleasesContent({
   const hasActiveFilters = Boolean(
     q || courseId || status || pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyTitle = hasActiveFilters
+    ? "Nenhum lançamento encontrado"
+    : "Nenhum lançamento ainda";
   const emptyMessage = hasActiveFilters
-    ? "Nenhum lançamento encontrado com esses filtros."
-    : "Nenhum lançamento cadastrado.";
+    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+    : "Cadastre o primeiro lançamento mensal para planejar lives e gravações.";
+  const emptyAction = hasActiveFilters
+    ? { href: "/admin/lancamentos", label: "Limpar filtros" }
+    : { href: "/admin/lancamentos/novo", label: "Novo lançamento" };
+  const emptyIcon = CalendarDays;
 
   return (
     <>
@@ -87,43 +96,51 @@ async function MonthlyReleasesContent({
         }
       />
 
-      <ListFilters
-        action="/admin/lancamentos"
-        clearHref="/admin/lancamentos"
-        search={{
-          defaultValue: q,
-          placeholder: "Tema ou professor",
-        }}
-        selects={[
-          {
-            name: "curso",
-            label: "Curso",
-            defaultValue: courseId,
-            emptyLabel: "Todos os cursos",
-            options: courses.map((course) => ({
-              value: course.id,
-              label: course.name,
-            })),
-          },
-          {
-            name: "status",
-            label: "Status",
-            defaultValue: status,
-            emptyLabel: "Todos os status",
-            options: RELEASE_STATUSES.map((value) => ({
-              value,
-              label: RELEASE_STATUS_LABELS[value],
-            })),
-          },
-        ]}
-        pageSize={pageSize}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      <DataPanel>
+      <DataPanel
+        toolbar={
+          <ListFilters
+            variant="embedded"
+            action="/admin/lancamentos"
+            clearHref="/admin/lancamentos"
+            search={{
+              defaultValue: q,
+              placeholder: "Tema ou professor",
+            }}
+            selects={[
+              {
+                name: "curso",
+                label: "Curso",
+                defaultValue: courseId,
+                emptyLabel: "Todos os cursos",
+                options: courses.map((course) => ({
+                  value: course.id,
+                  label: course.name,
+                })),
+              },
+              {
+                name: "status",
+                label: "Status",
+                defaultValue: status,
+                emptyLabel: "Todos os status",
+                options: RELEASE_STATUSES.map((value) => ({
+                  value,
+                  label: RELEASE_STATUS_LABELS[value],
+                })),
+              },
+            ]}
+            pageSize={pageSize}
+            hasActiveFilters={hasActiveFilters}
+          />
+        }
+      >
         <div className="md:hidden">
           {result.items.length === 0 ? (
-            <ListMobileEmpty message={emptyMessage} />
+            <ListMobileEmpty
+              title={emptyTitle}
+              message={emptyMessage}
+              icon={emptyIcon}
+              action={emptyAction}
+            />
           ) : (
             <div className="divide-y divide-border-subtle">
               {result.items.map((release) => (
@@ -163,8 +180,14 @@ async function MonthlyReleasesContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
-                    {emptyMessage}
+                  <TableCell colSpan={5}>
+                    <ListEmptyState
+                      title={emptyTitle}
+                      message={emptyMessage}
+                      icon={emptyIcon}
+                      action={emptyAction}
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

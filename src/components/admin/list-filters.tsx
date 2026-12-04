@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
 
-import { nativeSelectClassName } from "@/components/admin/form-styles";
+import { AdminSelectField } from "@/components/admin/admin-select-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/admin/list-params";
+import { cn } from "@/lib/utils";
 
 export type ListFilterOption = {
   value: string;
@@ -27,6 +30,8 @@ interface ListFiltersProps {
   }>;
   pageSize?: number;
   hasActiveFilters?: boolean;
+  /** Embutido no DataPanel — sem card próprio. */
+  variant?: "standalone" | "embedded";
 }
 
 export function ListFilters({
@@ -36,12 +41,17 @@ export function ListFilters({
   selects = [],
   pageSize = DEFAULT_PAGE_SIZE,
   hasActiveFilters = false,
+  variant = "standalone",
 }: ListFiltersProps) {
   return (
     <form
       action={action}
       method="get"
-      className="mb-4 grid gap-3 rounded-2xl border border-border-subtle bg-card/60 p-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end"
+      className={cn(
+        "grid gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end",
+        variant === "standalone" &&
+          "mb-4 rounded-2xl border border-border-subtle bg-card/60 p-3",
+      )}
     >
       {search ? (
         <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:min-w-[220px] lg:flex-1">
@@ -63,23 +73,20 @@ export function ListFilters({
       ) : null}
 
       {selects.map((select) => (
-        <div key={select.name} className="flex min-w-0 flex-col gap-1.5 lg:min-w-[160px]">
+        <div
+          key={select.name}
+          className="flex min-w-0 flex-col gap-1.5 lg:min-w-[160px]"
+        >
           <label htmlFor={select.name} className="text-xs text-muted-foreground">
             {select.label}
           </label>
-          <select
+          <AdminSelectField
             id={select.name}
             name={select.name}
             defaultValue={select.defaultValue ?? ""}
-            className={`${nativeSelectClassName} h-11 text-base md:h-10 md:text-sm`}
-          >
-            <option value="">{select.emptyLabel}</option>
-            {select.options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            emptyLabel={select.emptyLabel}
+            options={select.options}
+          />
         </div>
       ))}
 
@@ -87,28 +94,29 @@ export function ListFilters({
         <label htmlFor="pageSize" className="text-xs text-muted-foreground">
           Por página
         </label>
-        <select
+        <AdminSelectField
           id="pageSize"
           name="pageSize"
           defaultValue={String(pageSize)}
-          className={`${nativeSelectClassName} h-11 text-base md:h-10 md:text-sm`}
-        >
-          {PAGE_SIZE_OPTIONS.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+          options={PAGE_SIZE_OPTIONS.map((size) => ({
+            value: String(size),
+            label: String(size),
+          }))}
+        />
       </div>
 
       <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-center lg:ml-auto">
-        <Button type="submit" variant="secondary" className="h-11 w-full sm:w-auto md:h-8">
+        <Button
+          type="submit"
+          variant="secondary"
+          className="h-11 w-full sm:h-10 sm:w-auto"
+        >
           Filtrar
         </Button>
         {hasActiveFilters ? (
           <Button
             variant="ghost"
-            className="h-11 w-full sm:w-auto md:h-8"
+            className="h-11 w-full sm:h-10 sm:w-auto"
             render={<Link href={clearHref} />}
           >
             Limpar

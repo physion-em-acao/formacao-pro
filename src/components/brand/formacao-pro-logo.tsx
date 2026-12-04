@@ -6,7 +6,7 @@ interface FormacaoProLogoProps {
   className?: string;
   href?: string | null;
   showWordmark?: boolean;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg" | "xl";
 }
 
 function BoltMark({ className }: { className?: string }) {
@@ -14,7 +14,7 @@ function BoltMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-[0.7rem] border border-border-subtle bg-[#0a0a0c] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]",
+        "inline-flex shrink-0 items-center justify-center rounded-md border border-border-gold/35 bg-[#0a0a0c] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_rgba(0,0,0,0.35)]",
         className,
       )}
     >
@@ -33,25 +33,49 @@ function BoltMark({ className }: { className?: string }) {
   );
 }
 
+const MARK_SIZE = {
+  sm: "size-8",
+  md: "size-9",
+  lg: "size-11",
+  xl: "size-14",
+} as const;
+
+const WORDMARK_CLASS = {
+  sm: "text-[0.95rem] leading-none",
+  md: "text-[1.05rem] leading-none",
+  lg: "text-xl leading-none",
+  xl: "text-[1.75rem] leading-none",
+} as const;
+
+const LOGO_GAP = {
+  sm: "gap-2.5",
+  md: "gap-2.5",
+  lg: "gap-3",
+  xl: "gap-3.5",
+} as const;
+
 export function FormacaoProLogo({
   className,
   href = "/admin",
   showWordmark = true,
   size = "md",
 }: FormacaoProLogoProps) {
-  const markSize = size === "sm" ? "size-8" : "size-9";
-  const wordmarkClass =
-    size === "sm"
-      ? "text-[0.95rem] leading-none"
-      : "text-[1.05rem] leading-none";
+  const markSize = MARK_SIZE[size];
+  const wordmarkClass = WORDMARK_CLASS[size];
+  const gapClass = LOGO_GAP[size];
 
   const content = (
     <>
       <BoltMark className={markSize} />
       {showWordmark ? (
-        <span className={cn("font-semibold tracking-tight text-foreground", wordmarkClass)}>
+        <span
+          className={cn(
+            "font-semibold tracking-tight text-foreground",
+            wordmarkClass,
+          )}
+        >
           Formação{" "}
-          <span className="font-bold tracking-[0.02em]">PRO</span>
+          <span className="font-bold tracking-[0.04em] text-primary">PRO</span>
         </span>
       ) : (
         <span className="sr-only">Formação PRO</span>
@@ -60,7 +84,8 @@ export function FormacaoProLogo({
   );
 
   const classes = cn(
-    "inline-flex items-center gap-2.5 text-foreground no-underline hover:text-foreground",
+    "inline-flex items-center text-foreground no-underline hover:text-foreground",
+    gapClass,
     className,
   );
 

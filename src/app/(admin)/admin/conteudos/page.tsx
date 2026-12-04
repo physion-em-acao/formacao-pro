@@ -1,8 +1,10 @@
+import { Library } from "lucide-react";
 import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -67,9 +69,16 @@ async function ContentsContent({
   const hasActiveFilters = Boolean(
     q || contentType || pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyTitle = hasActiveFilters
+    ? "Nenhum conteúdo encontrado"
+    : "Nenhum conteúdo ainda";
   const emptyMessage = hasActiveFilters
-    ? "Nenhum conteúdo encontrado com esses filtros."
-    : "Nenhum conteúdo cadastrado.";
+    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+    : "Cadastre aulas e materiais para vincular aos lançamentos.";
+  const emptyAction = hasActiveFilters
+    ? { href: "/admin/conteudos", label: "Limpar filtros" }
+    : { href: "/admin/conteudos/novo", label: "Novo conteúdo" };
+  const emptyIcon = Library;
 
   return (
     <>
@@ -83,33 +92,41 @@ async function ContentsContent({
         }
       />
 
-      <ListFilters
-        action="/admin/conteudos"
-        clearHref="/admin/conteudos"
-        search={{
-          defaultValue: q,
-          placeholder: "Título ou URL",
-        }}
-        selects={[
-          {
-            name: "tipo",
-            label: "Tipo",
-            defaultValue: contentType,
-            emptyLabel: "Todos os tipos",
-            options: CONTENT_TYPES.map((value) => ({
-              value,
-              label: CONTENT_TYPE_LABELS[value],
-            })),
-          },
-        ]}
-        pageSize={pageSize}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      <DataPanel>
+      <DataPanel
+        toolbar={
+          <ListFilters
+            variant="embedded"
+            action="/admin/conteudos"
+            clearHref="/admin/conteudos"
+            search={{
+              defaultValue: q,
+              placeholder: "Título ou URL",
+            }}
+            selects={[
+              {
+                name: "tipo",
+                label: "Tipo",
+                defaultValue: contentType,
+                emptyLabel: "Todos os tipos",
+                options: CONTENT_TYPES.map((value) => ({
+                  value,
+                  label: CONTENT_TYPE_LABELS[value],
+                })),
+              },
+            ]}
+            pageSize={pageSize}
+            hasActiveFilters={hasActiveFilters}
+          />
+        }
+      >
         <div className="md:hidden">
           {result.items.length === 0 ? (
-            <ListMobileEmpty message={emptyMessage} />
+            <ListMobileEmpty
+              title={emptyTitle}
+              message={emptyMessage}
+              icon={emptyIcon}
+              action={emptyAction}
+            />
           ) : (
             <div className="divide-y divide-border-subtle">
               {result.items.map((content) => (
@@ -146,8 +163,14 @@ async function ContentsContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground">
-                    {emptyMessage}
+                  <TableCell colSpan={4}>
+                    <ListEmptyState
+                      title={emptyTitle}
+                      message={emptyMessage}
+                      icon={emptyIcon}
+                      action={emptyAction}
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

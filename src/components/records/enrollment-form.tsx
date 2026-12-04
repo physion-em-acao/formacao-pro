@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
+import { AdminSelectField } from "@/components/admin/admin-select-field";
 import { FormFooterActions } from "@/components/admin/form-footer-actions";
 import {
   formFullWidthClassName,
   formSurfaceClassName,
-  nativeSelectClassName,
 } from "@/components/admin/form-styles";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -80,35 +80,56 @@ export function EnrollmentForm({
 
       <div className="flex flex-col gap-1.5">
         <Label>Aluno</Label>
-        <select className={nativeSelectClassName} {...form.register("student_id")}>
-          <option value="">Selecione</option>
-          {students.map((student) => (
-            <option key={student.id} value={student.id}>
-              {student.full_name} ({student.email})
-            </option>
-          ))}
-        </select>
+        <AdminSelectField
+          value={form.watch("student_id")}
+          onValueChange={(value) =>
+            form.setValue("student_id", value, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          emptyLabel="Selecione"
+          options={students.map((student) => ({
+            value: student.id,
+            label: `${student.full_name} (${student.email})`,
+          }))}
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Curso</Label>
-        <select className={nativeSelectClassName} {...form.register("course_id")}>
-          <option value="">Selecione</option>
-          {courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {course.name}
-            </option>
-          ))}
-        </select>
+        <AdminSelectField
+          value={form.watch("course_id")}
+          onValueChange={(value) =>
+            form.setValue("course_id", value, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          emptyLabel="Selecione"
+          options={courses.map((course) => ({
+            value: course.id,
+            label: course.name,
+          }))}
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Status da matrícula</Label>
-        <select className={nativeSelectClassName} {...form.register("status")}>
-          <option value="pending">Pendente</option>
-          <option value="active">Ativa</option>
-          <option value="cancelled">Cancelada</option>
-          <option value="completed">Concluída</option>
-          <option value="expired">Expirada</option>
-        </select>
+        <AdminSelectField
+          value={form.watch("status")}
+          onValueChange={(value) =>
+            form.setValue("status", value as EnrollmentFormInput["status"], {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          options={[
+            { value: "pending", label: "Pendente" },
+            { value: "active", label: "Ativa" },
+            { value: "cancelled", label: "Cancelada" },
+            { value: "completed", label: "Concluída" },
+            { value: "expired", label: "Expirada" },
+          ]}
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Expira em</Label>

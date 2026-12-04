@@ -17,11 +17,11 @@ export function RulesForm({ rules }: RulesFormProps) {
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="grid w-full gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
       {rules.map((rule) => (
         <form
           key={rule.id}
-          className="flex flex-col rounded-2xl border border-border-subtle bg-card p-5 shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+          className="flex h-full flex-col gap-3 rounded-xl border border-border-subtle bg-bg-secondary/50 p-4"
           action={(formData) => {
             startTransition(async () => {
               await updateCommunicationRule({
@@ -39,11 +39,11 @@ export function RulesForm({ rules }: RulesFormProps) {
             {COMMUNICATION_TYPE_LABELS[rule.communication_type]}
           </p>
           {rule.communication_type === "recording_available" ? (
-            <p className="mt-2 flex-1 text-sm text-muted-foreground">
+            <p className="flex-1 text-sm text-muted-foreground">
               Disparada pela publicação da gravação, não por antecedência.
             </p>
           ) : (
-            <div className="mt-3 flex flex-1 flex-col gap-1.5">
+            <div className="flex flex-1 flex-col gap-1.5">
               <Label htmlFor={`days-${rule.id}`}>Dias antes da live</Label>
               <Input
                 id={`days-${rule.id}`}
@@ -51,25 +51,25 @@ export function RulesForm({ rules }: RulesFormProps) {
                 type="number"
                 min={0}
                 defaultValue={rule.days_before_live ?? 0}
-                className="h-11 text-base md:h-8 md:text-sm"
+                className="h-11 text-base sm:h-10 sm:text-sm"
               />
             </div>
           )}
-          <label className="mt-4 flex min-h-11 items-center gap-2 text-sm">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
             <input
               type="checkbox"
               name="enabled"
               defaultChecked={rule.enabled}
-              className="size-5 rounded border-input md:size-4"
+              className="size-5 shrink-0 rounded border border-input accent-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:size-4"
             />
             Regra ativa
           </label>
           <Button
             type="submit"
-            className="mt-4 h-11 w-full sm:ml-auto sm:h-8 sm:w-auto"
+            className="mt-auto h-11 w-full sm:ml-auto sm:h-10 sm:w-auto"
             disabled={pending}
           >
-            Salvar
+            {pending ? "Salvando alterações..." : "Salvar alterações"}
           </Button>
         </form>
       ))}

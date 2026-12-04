@@ -42,8 +42,8 @@ function AdminShellInner({ sidebar, children }: AdminShellProps) {
   }, [open]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg-primary md:flex-row">
-      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-border-subtle bg-sidebar px-4 py-3 md:hidden">
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg-primary md:flex-row">
+      <header className="z-40 flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-sidebar px-4 py-3 md:hidden">
         <FormacaoProLogo size="sm" href={null} />
         <Button
           type="button"
@@ -75,7 +75,9 @@ function AdminShellInner({ sidebar, children }: AdminShellProps) {
         id="admin-sidebar"
         data-collapsed={collapsed ? "true" : "false"}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-sidebar px-3 py-4 transition-[width,transform] duration-200 md:sticky md:top-0 md:z-0 md:h-screen md:shrink-0 md:translate-x-0",
+          // Mobile: drawer overlay. Desktop: coluna fixa na viewport.
+          "fixed inset-y-0 left-0 z-50 flex h-dvh flex-col border-r border-sidebar-border bg-sidebar px-3 py-4 transition-[width,transform] duration-200",
+          "md:static md:z-0 md:h-full md:shrink-0 md:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full md:translate-x-0",
           "w-[min(17.5rem,88vw)]",
           collapsed ? "md:w-[4.75rem]" : "md:w-[16.5rem]",
@@ -84,7 +86,9 @@ function AdminShellInner({ sidebar, children }: AdminShellProps) {
         {sidebar}
       </aside>
 
-      <main className="min-w-0 flex-1 px-3 py-4 sm:p-5 md:p-8">{children}</main>
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto px-3 py-4 sm:p-5 md:p-8">
+        {children}
+      </main>
     </div>
   );
 }

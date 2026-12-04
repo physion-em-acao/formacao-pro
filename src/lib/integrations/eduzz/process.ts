@@ -7,6 +7,7 @@ import type { Database, Json } from "@/types/database";
 
 import { findCoursesForEvent, upsertEnrollment } from "./enrollments";
 import { normalizeEduzzEnvelope, parseEduzzEnvelope, resolveEnrollmentStatus } from "./normalize";
+import { upsertEduzzSaleLedger } from "./sales-ledger";
 import { resolveOrCreateStudent } from "./students";
 import type { EduzzNormalizedEvent, EduzzProcessResult } from "./types";
 
@@ -169,6 +170,25 @@ async function applyEduzzEvent(
       event,
     });
     enrollmentIds.push(enrollment.id);
+
+    const saleId = event.saleId ?? event.invoiceId ?? event.transactionId;
+    if (saleId && event.amountCents != null && event.amountCents >= 0) {
+      const ledgerStatus =
+        mapped === "active" || mapped === "completed"
+          ? "paid"
+          : mapped;
+      await upsertEduzzSaleLedger({
+        supabase,
+        eduzzSaleId: saleId,
+        courseId: course.id,
+        studentId: student.id,
+        enrollmentId: enrollment.id,
+        status: ledgerStatus,
+        amountCents: event.amountCents,
+        currency: event.currency,
+        paidAt: event.occurredAt,
+      });
+    }
 
     await recordAudit(supabase, {
       actorId: null,

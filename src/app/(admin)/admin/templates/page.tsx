@@ -1,8 +1,10 @@
+import { FileText } from "lucide-react";
 import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -67,44 +69,67 @@ async function TemplatesContent({
   const hasActiveFilters = Boolean(
     q || communicationType || pageSize !== DEFAULT_PAGE_SIZE,
   );
+  const emptyTitle = hasActiveFilters
+    ? "Nenhum template encontrado"
+    : "Nenhum template ainda";
   const emptyMessage = hasActiveFilters
-    ? "Nenhum template encontrado com esses filtros."
-    : "Nenhum template cadastrado.";
+    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+    : "Os modelos de comunicação ainda não foram carregados. Verifique a configuração inicial.";
+  const emptyAction = hasActiveFilters
+    ? { href: "/admin/templates", label: "Limpar filtros" }
+    : { href: "/admin/campanhas", label: "Ver campanhas" };
+  const emptyIcon = FileText;
 
   return (
     <>
       <PageHeader
         title="Templates"
         description="Modelos editáveis das quatro comunicações. Variáveis: {{student_name}}, {{course_name}}, {{release_title}}, etc."
+        actions={
+          <Button
+            variant="secondary"
+            render={<Link href="/admin/campanhas" />}
+          >
+            Ver campanhas
+          </Button>
+        }
       />
 
-      <ListFilters
-        action="/admin/templates"
-        clearHref="/admin/templates"
-        search={{
-          defaultValue: q,
-          placeholder: "Nome ou assunto",
-        }}
-        selects={[
-          {
-            name: "tipo",
-            label: "Tipo",
-            defaultValue: communicationType,
-            emptyLabel: "Todos os tipos",
-            options: COMMUNICATION_TYPES.map((value) => ({
-              value,
-              label: COMMUNICATION_TYPE_LABELS[value],
-            })),
-          },
-        ]}
-        pageSize={pageSize}
-        hasActiveFilters={hasActiveFilters}
-      />
-
-      <DataPanel>
+      <DataPanel
+        toolbar={
+          <ListFilters
+            variant="embedded"
+            action="/admin/templates"
+            clearHref="/admin/templates"
+            search={{
+              defaultValue: q,
+              placeholder: "Nome ou assunto",
+            }}
+            selects={[
+              {
+                name: "tipo",
+                label: "Tipo",
+                defaultValue: communicationType,
+                emptyLabel: "Todos os tipos",
+                options: COMMUNICATION_TYPES.map((value) => ({
+                  value,
+                  label: COMMUNICATION_TYPE_LABELS[value],
+                })),
+              },
+            ]}
+            pageSize={pageSize}
+            hasActiveFilters={hasActiveFilters}
+          />
+        }
+      >
         <div className="md:hidden">
           {result.items.length === 0 ? (
-            <ListMobileEmpty message={emptyMessage} />
+            <ListMobileEmpty
+              title={emptyTitle}
+              message={emptyMessage}
+              icon={emptyIcon}
+              action={emptyAction}
+            />
           ) : (
             <div className="divide-y divide-border-subtle">
               {result.items.map((template) => (
@@ -137,8 +162,14 @@ async function TemplatesContent({
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground">
-                    {emptyMessage}
+                  <TableCell colSpan={4}>
+                    <ListEmptyState
+                      title={emptyTitle}
+                      message={emptyMessage}
+                      icon={emptyIcon}
+                      action={emptyAction}
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

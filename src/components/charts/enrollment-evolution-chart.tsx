@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { ListEmptyState } from "@/components/admin/list-empty-state";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
 import type {
   EnrollmentEvolutionPeriod,
@@ -81,7 +82,7 @@ export function EnrollmentEvolutionChart({
                 aria-selected={selected}
                 onClick={() => setPeriod(option.value)}
                 className={cn(
-                  "flex-1 rounded-xl px-3 py-2 text-sm font-medium transition-colors sm:flex-none",
+                  "flex-1 rounded-xl px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:flex-none",
                   selected
                     ? "bg-success/20 text-success-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -95,9 +96,12 @@ export function EnrollmentEvolutionChart({
       </div>
 
       {data.every((point) => point.total === 0) ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          Ainda não há matrículas neste período.
-        </p>
+        <ListEmptyState
+          icon={TrendingUp}
+          title="Sem evolução neste período"
+          message="Ainda não há matrículas registradas para o intervalo selecionado."
+          action={{ href: "/admin/matriculas/nova", label: "Nova matrícula" }}
+        />
       ) : (
         <div className="h-72 w-full sm:h-80">
           <ResponsiveContainer width="100%" height="100%">
@@ -156,7 +160,7 @@ export function EnrollmentEvolutionChart({
                   borderRadius: 12,
                   color: "var(--text-primary)",
                   fontSize: 12,
-                  boxShadow: "0 12px 32px rgba(0,0,0,0.4)",
+                  boxShadow: "var(--shadow-tooltip)",
                 }}
                 labelFormatter={(_, payload) => {
                   const point = payload?.[0]?.payload as
@@ -170,7 +174,7 @@ export function EnrollmentEvolutionChart({
                 type="monotone"
                 dataKey="total"
                 stroke="var(--success)"
-                strokeWidth={2.5}
+                strokeWidth={ICON_STROKE + 0.5}
                 fill="url(#enrollmentEvolutionFill)"
                 dot={{
                   r: 3.5,

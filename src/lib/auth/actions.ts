@@ -6,10 +6,24 @@ import { recordAudit } from "@/lib/audit/record";
 import { getSupabasePublicConfig } from "@/lib/env/public";
 import { createClient } from "@/lib/supabase/server";
 
-import { loginSchema, safeAdminRedirect, type LoginInput } from "./schemas";
+import { getPasswordRedirectTo } from "./password-redirect";
+import {
+  loginSchema,
+  passwordResetRequestSchema,
+  safeAdminRedirect,
+  updatePasswordSchema,
+  type LoginInput,
+  type PasswordResetRequestInput,
+  type UpdatePasswordInput,
+} from "./schemas";
 
 export interface SignInResult {
   error: string;
+}
+
+export interface AuthActionResult {
+  error?: string;
+  ok?: boolean;
 }
 
 export async function signIn(input: LoginInput): Promise<SignInResult> {
@@ -50,4 +64,73 @@ export async function signOut(): Promise<void> {
   }
 
   redirect("/login");
+}
+
+export async function requestPasswordReset(
+  input: PasswordResetRequestInput,
+): Promise<AuthActionResult> {
+  const parsed = passwordResetRequestSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { error: "Informe um e-mail válido." };
+  }
+
+  if (!getSupabasePublicConfig()) {
+    return { error: "Autenticação indisponível: Supabase não configurado." };
+  }
+
+  const supabase = await createClient();
+  const email = parsed.data.email.toLowerCase();
+
+  // Sempre retorna sucesso neutro para não vazar existência da conta.
+  await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: getPasswordRedirectTo(),
+  });
+
+  return { ok: true };
+}
+
+export async function updatePassword(
+  input: UpdatePasswordInput,
+): Promise<AuthActionResult> {
+  const parsed = updatePasswordSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { error: "Verifique a senha informada." };
+  }
+
+  if (!getSupabasePublicConfig()) {
+    return { error: "Autenticação indisponível: Supabase não configurado." };
+  }
+
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+
+  if (!claimsData?.claims) {
+    return {
+      error: "Sessão expirada. Abra novamente o link enviado por e-mail.",
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return { error: error.message || "Não foi possível atualizar a senha." };
+  }
+
+  const subject =
+    typeof claimsData.claims.sub === "string" ? claimsData.claims.sub : null;
+
+  if (subject) {
+    await recordAudit(supabase, {
+      actorId: subject,
+      action: "auth.password_update",
+      entityType: "profile",
+      entityId: subject,
+    });
+  }
+
+  return { ok: true };
 }

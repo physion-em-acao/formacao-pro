@@ -10,6 +10,7 @@ export const ROLE_LABELS: Record<AppRole, string> = {
 
 export type Permission =
   | "records:view"
+  | "sales:view"
   | "campaigns:approve"
   | "integrations:manage"
   | "settings:manage"
@@ -18,6 +19,7 @@ export type Permission =
 const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
   owner: [
     "records:view",
+    "sales:view",
     "campaigns:approve",
     "integrations:manage",
     "settings:manage",
@@ -25,6 +27,7 @@ const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
   ],
   admin: [
     "records:view",
+    "sales:view",
     "campaigns:approve",
     "integrations:manage",
     "settings:manage",

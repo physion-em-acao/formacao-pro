@@ -2,21 +2,21 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
+import { AdminSelectField } from "@/components/admin/admin-select-field";
 import { FormFooterActions } from "@/components/admin/form-footer-actions";
 import {
   formFullWidthClassName,
   formSurfaceClassName,
-  nativeSelectClassName,
 } from "@/components/admin/form-styles";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AppRole } from "@/lib/auth/permissions";
-import { inviteUser, updateUser } from "@/lib/users/actions";
+import { inviteUser, sendPasswordReset, updateUser } from "@/lib/users/actions";
 import type { StaffUser } from "@/lib/users/queries";
 import {
   inviteUserSchema,
@@ -42,6 +42,11 @@ export function UserForm({
 }: UserFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [resetPending, startResetTransition] = useTransition();
+  const [resetMessage, setResetMessage] = useState<{
+    tone: "ok" | "error";
+    text: string;
+  } | null>(null);
   const assignableRoles = rolesAssignableBy(actorRole);
   const isSelf = user?.id === actorUserId;
 
@@ -108,13 +113,19 @@ export function UserForm({
 
         <div className="flex flex-col gap-1.5">
           <Label>Perfil</Label>
-          <select className={nativeSelectClassName} {...inviteForm.register("role")}>
-            {assignableRoles.map((role) => (
-              <option key={role} value={role}>
-                {ROLE_LABELS[role]}
-              </option>
-            ))}
-          </select>
+          <AdminSelectField
+            value={inviteForm.watch("role")}
+            onValueChange={(value) =>
+              inviteForm.setValue("role", value as InviteUserInput["role"], {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            options={assignableRoles.map((role) => ({
+              value: role,
+              label: ROLE_LABELS[role],
+            }))}
+          />
         </div>
 
         <p className={`${formFullWidthClassName} text-sm text-muted-foreground`}>
@@ -170,34 +181,77 @@ export function UserForm({
 
       <div className="flex flex-col gap-1.5">
         <Label>Perfil</Label>
-        <select className={nativeSelectClassName} {...editForm.register("role")}>
-          {assignableRoles.map((role) => (
-            <option key={role} value={role}>
-              {ROLE_LABELS[role]}
-            </option>
-          ))}
-        </select>
+        <AdminSelectField
+          value={editForm.watch("role")}
+          onValueChange={(value) =>
+            editForm.setValue("role", value as UpdateUserInput["role"], {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          options={assignableRoles.map((role) => ({
+            value: role,
+            label: ROLE_LABELS[role],
+          }))}
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label>Status</Label>
-        <select
-          className={nativeSelectClassName}
+        <AdminSelectField
           disabled={isSelf}
           value={editForm.watch("is_active") ? "true" : "false"}
-          onChange={(event) =>
-            editForm.setValue("is_active", event.target.value === "true", {
+          onValueChange={(value) =>
+            editForm.setValue("is_active", value === "true", {
               shouldDirty: true,
             })
           }
-        >
-          <option value="true">Ativo</option>
-          <option value="false">Inativo</option>
-        </select>
+          options={[
+            { value: "true", label: "Ativo" },
+            { value: "false", label: "Inativo" },
+          ]}
+        />
         {isSelf ? (
           <p className="text-xs text-muted-foreground">
             Você não pode desativar a si mesmo.
           </p>
+        ) : null}
+      </div>
+
+      <div className={`${formFullWidthClassName} flex flex-col gap-2`}>
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-foreground">Senha de acesso</p>
+            <p className="text-xs text-muted-foreground">
+              Envia um e-mail com link para definir ou redefinir a senha.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={resetPending || !user.is_active}
+            onClick={() => {
+              setResetMessage(null);
+              startResetTransition(async () => {
+                const result = await sendPasswordReset(user.id);
+                if (!result.ok) {
+                  setResetMessage({ tone: "error", text: result.error });
+                  return;
+                }
+                setResetMessage({
+                  tone: "ok",
+                  text: "Link de redefinição enviado por e-mail.",
+                });
+              });
+            }}
+          >
+            {resetPending ? "Enviando..." : "Enviar link de redefinição"}
+          </Button>
+        </div>
+        {resetMessage ? (
+          <Alert variant={resetMessage.tone === "error" ? "destructive" : "default"}>
+            <AlertDescription>{resetMessage.text}</AlertDescription>
+          </Alert>
         ) : null}
       </div>
 
