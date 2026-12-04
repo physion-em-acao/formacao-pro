@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { recordAudit } from "@/lib/audit/record";
@@ -16,6 +17,10 @@ import {
   type PasswordResetRequestInput,
   type UpdatePasswordInput,
 } from "./schemas";
+import {
+  PERSIST_SESSION_COOKIE,
+  persistPreferenceCookieOptions,
+} from "./session-persist";
 
 export interface SignInResult {
   error: string;
@@ -37,13 +42,22 @@ export async function signIn(input: LoginInput): Promise<SignInResult> {
     return { error: "Autenticação indisponível: Supabase não configurado." };
   }
 
-  const supabase = await createClient();
+  const rememberMe = parsed.data.rememberMe;
+  const cookieStore = await cookies();
+  cookieStore.set(
+    PERSIST_SESSION_COOKIE,
+    rememberMe ? "1" : "0",
+    persistPreferenceCookieOptions(rememberMe),
+  );
+
+  const supabase = await createClient({ persistSession: rememberMe });
   const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
 
   if (error || !data.user) {
+    cookieStore.delete(PERSIST_SESSION_COOKIE);
     return { error: "E-mail ou senha inválidos." };
   }
 
@@ -52,17 +66,21 @@ export async function signIn(input: LoginInput): Promise<SignInResult> {
     action: "auth.sign_in",
     entityType: "profile",
     entityId: data.user.id,
+    metadata: { rememberMe },
   });
 
   redirect(safeAdminRedirect(parsed.data.next));
 }
 
 export async function signOut(): Promise<void> {
+  const cookieStore = await cookies();
+
   if (getSupabasePublicConfig()) {
     const supabase = await createClient();
     await supabase.auth.signOut();
   }
 
+  cookieStore.delete(PERSIST_SESSION_COOKIE);
   redirect("/login");
 }
 

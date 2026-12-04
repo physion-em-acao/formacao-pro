@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { PasswordField } from "@/components/auth/password-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signIn } from "@/lib/auth/actions";
@@ -22,14 +23,17 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
   const [pending, startTransition] = useTransition();
   const emailErrorId = useId();
   const rootErrorId = useId();
+  const rememberId = useId();
   const {
     register,
     handleSubmit,
     setError,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "", next },
+    defaultValues: { email: "", password: "", rememberMe: false, next },
   });
 
   const onSubmit = handleSubmit((values) => {
@@ -42,6 +46,7 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
   });
 
   const { ref: passwordRef, ...passwordRegister } = register("password");
+  const rememberMe = watch("rememberMe");
 
   return (
     <form
@@ -97,6 +102,21 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
         ref={passwordRef}
         {...passwordRegister}
       />
+
+      <label
+        htmlFor={rememberId}
+        className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground"
+      >
+        <Checkbox
+          id={rememberId}
+          checked={rememberMe}
+          disabled={disabled}
+          onCheckedChange={(checked) =>
+            setValue("rememberMe", checked === true, { shouldDirty: true })
+          }
+        />
+        Me manter conectado
+      </label>
 
       <Button
         type="submit"
