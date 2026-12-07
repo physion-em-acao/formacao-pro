@@ -33,13 +33,20 @@ export async function GET(request: NextRequest) {
     new URL("/login?erro=link-invalido", origin),
   );
 
+  // Sem code/token_hash: tokens podem estar no hash (#access_token=...).
+  // Redirect HTTP descartaria o hash — rewrite preserva a URL do browser.
+  if (!code && !(tokenHash && type)) {
+    const bridge = request.nextUrl.clone();
+    bridge.pathname = "/auth/callback/bridge";
+    bridge.searchParams.set("next", next);
+    return NextResponse.rewrite(bridge);
+  }
+
   const { url, anonKey } = requireSupabasePublicConfig();
   const persist = isPersistSessionValue(
     request.cookies.get(PERSIST_SESSION_COOKIE)?.value,
   );
 
-  // Cookies precisam ir no NextResponse do redirect; cookieStore.set
-  // sozinho pode não persistir a sessão após o verify/exchange.
   const supabase = createServerClient<Database>(url, anonKey, {
     cookies: {
       getAll() {
@@ -65,19 +72,11 @@ export async function GET(request: NextRequest) {
     return errorRedirect;
   }
 
-  if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({
-      type,
-      token_hash: tokenHash,
-    });
-    if (!error) return successRedirect;
-    console.error("[auth/callback] verifyOtp falhou", type, error.message);
-    return errorRedirect;
-  }
-
-  console.error(
-    "[auth/callback] parâmetros ausentes",
-    Object.fromEntries(searchParams.entries()),
-  );
+  const { error } = await supabase.auth.verifyOtp({
+    type: type!,
+    token_hash: tokenHash!,
+  });
+  if (!error) return successRedirect;
+  console.error("[auth/callback] verifyOtp falhou", type, error.message);
   return errorRedirect;
 }
