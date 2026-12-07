@@ -10,6 +10,7 @@ import {
   ListMobileEmpty,
 } from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
+import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -158,12 +159,13 @@ async function ContentsContent({
                 <TableHead>Tipo</TableHead>
                 <TableHead>Lançamento</TableHead>
                 <TableHead>URL</TableHead>
+                <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
               {result.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4}>
+                  <TableCell colSpan={5}>
                     <ListEmptyState
                       title={emptyTitle}
                       message={emptyMessage}
@@ -183,15 +185,15 @@ async function ContentsContent({
                     <TableCell>
                       {content.monthly_release?.title ?? "—"}
                     </TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      <a
+                    <TableCell className="max-w-xs truncate text-muted-foreground">
+                      {content.content_url}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <ListDetailButton
                         href={content.content_url}
-                        className="underline underline-offset-4"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {content.content_url}
-                      </a>
+                        external
+                        label="Abrir link"
+                      />
                     </TableCell>
                   </TableRow>
                 ))

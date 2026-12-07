@@ -1,28 +1,12 @@
-import { adminNavGroups, adminNavItems } from "@/config/navigation";
-import { can } from "@/lib/auth/permissions";
+import { AdminBottomNav } from "@/components/admin/admin-bottom-nav";
+import { getAllowedAdminHrefs } from "@/lib/admin/allowed-nav";
 import { requireAdmin } from "@/lib/auth/session";
 
 import { SidebarPanel } from "./sidebar-panel";
 
 export async function AdminSidebar() {
   const session = await requireAdmin();
-
-  const groupLockedHrefs = new Set(
-    adminNavGroups
-      .filter((group) => {
-        const required = group.requireAnyPermission;
-        if (!required || required.length === 0) return false;
-        return !required.some((permission) => can(session.role, permission));
-      })
-      .flatMap((group) => group.items.map((item) => item.href)),
-  );
-
-  const allowedHrefs = adminNavItems
-    .filter(
-      (item) =>
-        can(session.role, item.permission) && !groupLockedHrefs.has(item.href),
-    )
-    .map((item) => item.href);
+  const allowedHrefs = getAllowedAdminHrefs(session.role);
 
   return (
     <SidebarPanel
@@ -30,6 +14,12 @@ export async function AdminSidebar() {
       allowedHrefs={allowedHrefs}
     />
   );
+}
+
+export async function AdminMobileNav() {
+  const session = await requireAdmin();
+  const allowedHrefs = getAllowedAdminHrefs(session.role);
+  return <AdminBottomNav allowedHrefs={allowedHrefs} />;
 }
 
 export function AdminSidebarSkeleton() {
@@ -43,5 +33,14 @@ export function AdminSidebarSkeleton() {
         ))}
       </div>
     </div>
+  );
+}
+
+export function AdminMobileNavSkeleton() {
+  return (
+    <div
+      className="fixed inset-x-0 bottom-0 z-40 h-16 border-t border-border-subtle bg-sidebar md:hidden"
+      aria-hidden
+    />
   );
 }

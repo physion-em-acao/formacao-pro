@@ -10,6 +10,7 @@ import {
   ListMobileEmpty,
 } from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
+import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -181,15 +182,9 @@ async function TemplatesContent({
                     </TableCell>
                     <TableCell>{template.subject}</TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        render={
-                          <Link href={`/admin/templates/${template.id}`} />
-                        }
-                      >
-                        Editar
-                      </Button>
+                      <ListDetailButton
+                        href={`/admin/templates/${template.id}`}
+                      />
                     </TableCell>
                   </TableRow>
                 ))

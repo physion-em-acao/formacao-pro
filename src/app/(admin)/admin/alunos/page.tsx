@@ -10,6 +10,7 @@ import {
   ListMobileEmpty,
 } from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
+import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -289,13 +290,7 @@ async function StudentsContent({
                         : "Não"}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        render={<Link href={`/admin/alunos/${student.id}`} />}
-                      >
-                        Editar
-                      </Button>
+                      <ListDetailButton href={`/admin/alunos/${student.id}`} />
                     </TableCell>
                   </TableRow>
                 ))

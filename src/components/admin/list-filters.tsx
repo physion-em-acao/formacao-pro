@@ -48,7 +48,7 @@ export function ListFilters({
       action={action}
       method="get"
       className={cn(
-        "grid gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end",
+        "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end",
         variant === "standalone" &&
           "mb-4 rounded-2xl border border-border-subtle bg-card/60 p-3",
       )}
@@ -67,7 +67,7 @@ export function ListFilters({
             defaultValue={search.defaultValue ?? ""}
             placeholder={search.placeholder ?? "Nome ou e-mail"}
             enterKeyHint="search"
-            className="h-11 rounded-2xl bg-surface text-base md:h-10 md:text-sm"
+            className="h-11 min-h-11 rounded-2xl bg-surface text-base md:h-10 md:min-h-10 md:text-sm"
           />
         </div>
       ) : null}
@@ -75,7 +75,7 @@ export function ListFilters({
       {selects.map((select) => (
         <div
           key={select.name}
-          className="flex min-w-0 flex-col gap-1.5 lg:min-w-[160px]"
+          className="flex min-w-0 flex-col gap-1.5 lg:min-w-[160px] lg:flex-1"
         >
           <label htmlFor={select.name} className="text-xs text-muted-foreground">
             {select.label}
@@ -85,12 +85,13 @@ export function ListFilters({
             name={select.name}
             defaultValue={select.defaultValue ?? ""}
             emptyLabel={select.emptyLabel}
+            placeholder={select.emptyLabel}
             options={select.options}
           />
         </div>
       ))}
 
-      <div className="flex min-w-0 flex-col gap-1.5 lg:min-w-[120px]">
+      <div className="flex min-w-0 flex-col gap-1.5 sm:max-w-[9rem] lg:min-w-[120px]">
         <label htmlFor="pageSize" className="text-xs text-muted-foreground">
           Por página
         </label>
@@ -106,17 +107,13 @@ export function ListFilters({
       </div>
 
       <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-center lg:ml-auto">
-        <Button
-          type="submit"
-          variant="secondary"
-          className="h-11 w-full sm:h-10 sm:w-auto"
-        >
+        <Button type="submit" className="h-11 min-h-11 w-full sm:h-10 sm:min-h-10 sm:w-auto">
           Filtrar
         </Button>
         {hasActiveFilters ? (
           <Button
             variant="ghost"
-            className="h-11 w-full sm:h-10 sm:w-auto"
+            className="h-11 min-h-11 w-full sm:h-10 sm:min-h-10 sm:w-auto"
             render={<Link href={clearHref} />}
           >
             Limpar

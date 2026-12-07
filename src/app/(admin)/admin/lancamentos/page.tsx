@@ -10,6 +10,7 @@ import {
   ListMobileEmpty,
 } from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
+import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -149,7 +150,6 @@ async function MonthlyReleasesContent({
                   title={release.title}
                   subtitle={release.course?.name ?? "—"}
                   href={`/admin/lancamentos/${release.id}`}
-                  actionLabel="Abrir"
                   meta={
                     <>
                       <Badge variant="secondary">
@@ -206,15 +206,9 @@ async function MonthlyReleasesContent({
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        render={
-                          <Link href={`/admin/lancamentos/${release.id}`} />
-                        }
-                      >
-                        Abrir
-                      </Button>
+                      <ListDetailButton
+                        href={`/admin/lancamentos/${release.id}`}
+                      />
                     </TableCell>
                   </TableRow>
                 ))

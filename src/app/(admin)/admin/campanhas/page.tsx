@@ -10,6 +10,7 @@ import {
   ListMobileEmpty,
 } from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
+import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -131,7 +132,6 @@ async function CampaignsContent({
                   title={campaign.name}
                   subtitle={campaign.subject}
                   href={`/admin/campanhas/${campaign.id}`}
-                  actionLabel="Abrir"
                   meta={
                     <>
                       <Badge variant="secondary">
@@ -188,15 +188,9 @@ async function CampaignsContent({
                       {campaign.mailchimp_campaign_id ?? "—"}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        render={
-                          <Link href={`/admin/campanhas/${campaign.id}`} />
-                        }
-                      >
-                        Abrir
-                      </Button>
+                      <ListDetailButton
+                        href={`/admin/campanhas/${campaign.id}`}
+                      />
                     </TableCell>
                   </TableRow>
                 ))

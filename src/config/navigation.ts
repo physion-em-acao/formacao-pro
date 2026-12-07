@@ -174,6 +174,31 @@ export const adminNavGroups: readonly AdminNavGroup[] = [
 /** Atalho permanente acima das mesas (não entra em accordion). */
 export const adminNavHome = byHref("/admin");
 
+/**
+ * Destinos fixos da bottom nav mobile (além do item "Mais").
+ * Ordem = ordem visual na barra.
+ */
+export const adminMobilePrimaryNav: readonly AdminNavItem[] = [
+  byHref("/admin"),
+  byHref("/admin/alunos"),
+  byHref("/admin/matriculas"),
+  byHref("/admin/lancamentos"),
+];
+
+const mobilePrimaryHrefs = new Set(
+  adminMobilePrimaryNav.map((item) => item.href),
+);
+
+/** Itens que aparecem só no sheet "Mais" (não estão na barra). */
+export function getAdminMobileMoreItems(
+  allowedHrefs: readonly string[],
+): AdminNavItem[] {
+  const allowed = new Set(allowedHrefs);
+  return adminNavItems.filter(
+    (item) => allowed.has(item.href) && !mobilePrimaryHrefs.has(item.href),
+  );
+}
+
 export function getNavItem(href: string): AdminNavItem {
   return byHref(href);
 }

@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-const EMPTY_VALUE = "__empty__";
+/** Valor interno do Select; nunca deve aparecer no trigger. */
+const EMPTY_VALUE = "__fp_empty__";
 
 export type AdminSelectOption = {
   value: string;
@@ -54,6 +55,11 @@ export function AdminSelectField({
   const selectValue =
     current === "" ? (emptyLabel ? EMPTY_VALUE : undefined) : current;
 
+  const selectedLabel =
+    current === ""
+      ? (emptyLabel ?? placeholder ?? "")
+      : (options.find((option) => option.value === current)?.label ?? current);
+
   function handleChange(next: string | null) {
     const resolved = !next || next === EMPTY_VALUE ? "" : next;
     if (!isControlled) setUncontrolledValue(resolved);
@@ -71,11 +77,13 @@ export function AdminSelectField({
         <SelectTrigger
           id={id}
           className={cn(
-            "h-11 w-full text-base md:h-10 md:text-sm",
+            "h-11 w-full min-h-11 text-base md:h-10 md:min-h-10 md:text-sm",
             triggerClassName,
           )}
         >
-          <SelectValue placeholder={placeholder} />
+          <SelectValue placeholder={placeholder ?? emptyLabel}>
+            {selectedLabel || placeholder || emptyLabel}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false} align="start">
           {emptyLabel ? (

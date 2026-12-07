@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 
 import {
+  AdminMobileNav,
+  AdminMobileNavSkeleton,
   AdminSidebar,
   AdminSidebarSkeleton,
 } from "@/components/admin/admin-sidebar";
@@ -15,6 +17,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       sidebar={
         <Suspense fallback={<AdminSidebarSkeleton />}>
           <AdminSidebar />
+        </Suspense>
+      }
+      mobileNav={
+        <Suspense fallback={<AdminMobileNavSkeleton />}>
+          <AdminMobileNav />
         </Suspense>
       }
     >
