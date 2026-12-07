@@ -319,7 +319,6 @@ export function EnrollmentEvolutionChart({
                   type="monotone"
                   dataKey="newAdhesions"
                   name="newAdhesions"
-                  stackId="sales"
                   stroke={SERIES_META.newAdhesions.color}
                   strokeWidth={ICON_STROKE + 0.5}
                   fill={`url(#${SERIES_META.newAdhesions.fillId})`}
@@ -342,7 +341,6 @@ export function EnrollmentEvolutionChart({
                   type="monotone"
                   dataKey="renewals"
                   name="renewals"
-                  stackId="sales"
                   stroke={SERIES_META.renewals.color}
                   strokeWidth={ICON_STROKE + 0.5}
                   fill={`url(#${SERIES_META.renewals.fillId})`}
