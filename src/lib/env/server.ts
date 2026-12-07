@@ -35,14 +35,49 @@ export function getServerEnv(): ServerEnv {
   });
 }
 
+function isDeployedRuntime(): boolean {
+  return process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
+}
+
+function normalizeAppUrl(value: string): string {
+  return value.trim().replace(/\/$/, "");
+}
+
+function isLocalAppUrl(url: string): boolean {
+  return (
+    url.includes("localhost") ||
+    url.includes("127.0.0.1") ||
+    url.startsWith("http://")
+  );
+}
+
 /** URL base da aplicação no servidor (redirects de auth/e-mail). */
 export function getAppUrl(): string {
   const server = getServerEnv().NEXT_APP_URL;
-  if (server) return server.replace(/\/$/, "");
-
-  // Compatibilidade local/legado.
   const legacy = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (legacy) return legacy.replace(/\/$/, "");
+  const resolved = server
+    ? normalizeAppUrl(server)
+    : legacy
+      ? normalizeAppUrl(legacy)
+      : null;
 
-  return "http://localhost:3000";
+  if (isDeployedRuntime()) {
+    if (!resolved) {
+      throw new Error(
+        "NEXT_APP_URL é obrigatória em produção. Configure https://formacao-pro.escarlletalves.com na Vercel e faça redeploy.",
+      );
+    }
+    if (isLocalAppUrl(resolved)) {
+      throw new Error(
+        `NEXT_APP_URL inválida em produção ("${resolved}"). Use https://formacao-pro.escarlletalves.com e faça redeploy.`,
+      );
+    }
+    return resolved;
+  }
+
+  return resolved ?? "http://localhost:3000";
+}
+
+export function isUnsafeInviteAppUrl(url: string = getAppUrl()): boolean {
+  return isLocalAppUrl(url);
 }

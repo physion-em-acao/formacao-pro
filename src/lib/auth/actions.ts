@@ -100,10 +100,20 @@ export async function requestPasswordReset(
   const supabase = await createClient();
   const email = parsed.data.email.toLowerCase();
 
-  // Sempre retorna sucesso neutro para não vazar existência da conta.
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: getPasswordRedirectTo(),
-  });
+  try {
+    // Sempre retorna sucesso neutro para não vazar existência da conta.
+    await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: getPasswordRedirectTo(),
+    });
+  } catch (error) {
+    console.error("[auth] resetPassword redirect inválido", error);
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "Não foi possível gerar o link de redefinição.",
+    };
+  }
 
   return { ok: true };
 }

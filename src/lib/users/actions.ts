@@ -6,26 +6,10 @@ import { recordAudit } from "@/lib/audit/record";
 import type { AppRole } from "@/lib/auth/permissions";
 import { getPasswordRedirectTo } from "@/lib/auth/password-redirect";
 import { requirePermission } from "@/lib/auth/session";
-import { getAppUrl } from "@/lib/env/server";
+import { getAppUrl, isUnsafeInviteAppUrl } from "@/lib/env/server";
 import { emptyToNull, type ActionResult } from "@/lib/records/shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-
-function assertPublicInviteRedirect(): ActionResult | null {
-  const appUrl = getAppUrl();
-  const isLocal =
-    appUrl.includes("localhost") ||
-    appUrl.includes("127.0.0.1") ||
-    appUrl.startsWith("http://");
-
-  if (!isLocal) return null;
-
-  return {
-    ok: false,
-    error:
-      "O link de convite usaria localhost/HTTP. Envie o convite pelo ambiente de produção (com NEXT_APP_URL=https://formacao-pro.escarlletalves.com) ou ajuste NEXT_APP_URL neste ambiente.",
-  };
-}
 
 import {
   inviteUserSchema,
@@ -34,6 +18,26 @@ import {
   type InviteUserInput,
   type UpdateUserInput,
 } from "./schemas";
+
+function assertPublicInviteRedirect(): ActionResult | null {
+  try {
+    const appUrl = getAppUrl();
+    if (!isUnsafeInviteAppUrl(appUrl)) return null;
+
+    return {
+      ok: false,
+      error: `O link de convite usaria "${appUrl}". Na Vercel, configure NEXT_APP_URL=https://formacao-pro.escarlletalves.com (Production), faça Redeploy e convide de novo.`,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "NEXT_APP_URL inválida para envio de convite.",
+    };
+  }
+}
 
 function canManageTarget(actorRole: AppRole, targetRole: AppRole): boolean {
   if (targetRole === "owner" && actorRole !== "owner") {
