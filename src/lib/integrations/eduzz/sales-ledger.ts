@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types/database";
 
+import type { SaleOriginAttribution } from "./origin";
+
 export type EduzzSaleLedgerStatus =
   | "paid"
   | "pending"
@@ -50,6 +52,7 @@ export async function upsertEduzzSaleLedger(params: {
   amountCents: number;
   currency?: string | null;
   paidAt?: string | null;
+  origin?: SaleOriginAttribution | null;
 }): Promise<void> {
   const {
     supabase,
@@ -61,20 +64,36 @@ export async function upsertEduzzSaleLedger(params: {
     amountCents,
     currency,
     paidAt,
+    origin,
   } = params;
 
   if (!eduzzSaleId || amountCents < 0) return;
 
-  const row = {
+  const ledgerStatus = mapEduzzSaleLedgerStatus(status);
+  const row: Database["public"]["Tables"]["eduzz_sales"]["Insert"] = {
     eduzz_sale_id: eduzzSaleId,
     course_id: courseId,
     student_id: studentId,
     enrollment_id: enrollmentId,
-    status: mapEduzzSaleLedgerStatus(status),
+    status: ledgerStatus,
     amount_cents: amountCents,
     currency: (currency ?? "BRL").toUpperCase(),
-    paid_at: paidAt ?? null,
   };
+
+  // Só grava paid_at em pagamento confirmado; evita que cancelamentos
+  // sobrescrevam a data real da venda com sentDate do webhook.
+  if (ledgerStatus === "paid" && paidAt) {
+    row.paid_at = paidAt;
+  }
+
+  if (origin) {
+    row.utm_source = origin.utmSource;
+    row.utm_medium = origin.utmMedium;
+    row.utm_campaign = origin.utmCampaign;
+    row.affiliate_id = origin.affiliateId;
+    row.affiliate_name = origin.affiliateName;
+    row.origin_label = origin.originLabel;
+  }
 
   const { error } = await supabase.from("eduzz_sales").upsert(row, {
     onConflict: "eduzz_sale_id",

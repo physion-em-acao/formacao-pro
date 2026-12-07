@@ -226,6 +226,12 @@ export interface Database {
           amount_cents: number;
           currency: string;
           paid_at: string | null;
+          utm_source: string | null;
+          utm_medium: string | null;
+          utm_campaign: string | null;
+          affiliate_id: string | null;
+          affiliate_name: string | null;
+          origin_label: string;
           created_at: string;
           updated_at: string;
         };
@@ -239,6 +245,12 @@ export interface Database {
           amount_cents: number;
           currency?: string;
           paid_at?: string | null;
+          utm_source?: string | null;
+          utm_medium?: string | null;
+          utm_campaign?: string | null;
+          affiliate_id?: string | null;
+          affiliate_name?: string | null;
+          origin_label?: string;
           created_at?: string;
           updated_at?: string;
         };

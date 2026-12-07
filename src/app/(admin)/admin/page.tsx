@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { ActivityDonutChart } from "@/components/charts/activity-donut-chart";
 import { EnrollmentEvolutionChart } from "@/components/charts/enrollment-evolution-chart";
 import { EnrollmentsByCourseChart } from "@/components/charts/enrollments-by-course-chart";
+import { SalesOriginChart } from "@/components/charts/sales-origin-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/auth/permissions";
@@ -34,9 +35,10 @@ import {
   countStudentsByEnrollmentStatus,
 } from "@/lib/records/enrollments/queries";
 import {
-  formatSaleBrl,
+  getSalesByOrigin,
   getSalesTotals,
 } from "@/lib/records/enrollments/sales";
+import { formatSaleBrl } from "@/lib/records/enrollments/sales-types";
 import {
   countPendingRecordings,
   countUpcomingLives,
@@ -60,6 +62,7 @@ async function DashboardContent() {
     studentsByStatus,
     enrollmentsByStatus,
     salesTotals,
+    salesByOrigin,
     byCourse,
     enrollmentEvolution,
     upcomingLives,
@@ -70,6 +73,7 @@ async function DashboardContent() {
     countStudentsByEnrollmentStatus(),
     countEnrollmentsByStatus(),
     canViewSales ? getSalesTotals() : Promise.resolve(null),
+    canViewSales ? getSalesByOrigin() : Promise.resolve([]),
     countActiveEnrollmentsByCourse(),
     getEnrollmentEvolution(),
     countUpcomingLives(),
@@ -137,23 +141,28 @@ async function DashboardContent() {
       {canViewSales && salesTotals ? (
         <DashboardSection
           title="Receita"
-          description="Valores sincronizados das vendas Eduzz."
+          description="Valores e origem sincronizados das vendas Eduzz."
         >
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <MetricCard
-              label="Total de vendas"
-              value={formatSaleBrl(salesTotals.totalCents)}
-              icon={Banknote}
-              tone="default"
-              emphasis
-            />
-            <MetricCard
-              label="Vendas do mês"
-              value={formatSaleBrl(salesTotals.monthCents)}
-              icon={CalendarRange}
-              tone="success"
-              emphasis
-            />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <MetricCard
+                label="Total de vendas"
+                value={formatSaleBrl(salesTotals.totalCents)}
+                icon={Banknote}
+                tone="default"
+                emphasis
+              />
+              <MetricCard
+                label="Vendas do mês"
+                value={formatSaleBrl(salesTotals.monthCents)}
+                icon={CalendarRange}
+                tone="success"
+                emphasis
+              />
+            </div>
+            <DataPanel className="overflow-hidden border-border-subtle/80 bg-gradient-to-b from-card to-bg-secondary/40">
+              <SalesOriginChart data={salesByOrigin} />
+            </DataPanel>
           </div>
         </DashboardSection>
       ) : null}
@@ -205,7 +214,7 @@ async function DashboardContent() {
 
       <DashboardSection
         title="Tendência"
-        description="Evolução das matrículas ao longo do tempo."
+        description="Vendas pagas da Eduzz, separando nova adesão e renovação."
       >
         <DataPanel className="overflow-hidden border-border-subtle/80 bg-gradient-to-b from-card to-bg-secondary/40">
           <EnrollmentEvolutionChart series={enrollmentEvolution} />

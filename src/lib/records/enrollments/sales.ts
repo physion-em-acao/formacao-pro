@@ -4,19 +4,28 @@ import { unstable_cache } from "next/cache";
 
 import { listEduzzSales } from "@/lib/integrations/eduzz/client";
 import { eduzzMoneyToCents } from "@/lib/integrations/eduzz/money";
+import { resolveSaleOriginAttribution } from "@/lib/integrations/eduzz/origin";
 import { createClient } from "@/lib/supabase/server";
 
-export type SalesTotals = {
-  totalCents: number;
-  monthCents: number;
-  currency: string;
+import {
+  SALES_PRODUCT_ID,
+  SALES_REPORTING_START,
+  type SalesOriginPoint,
+  type SalesTotals,
+} from "./sales-types";
+
+export type { SalesOriginPoint, SalesTotals } from "./sales-types";
+export {
+  formatSaleBrl,
+  SALES_PRODUCT_ID,
+  SALES_REPORTING_START,
+} from "./sales-types";
+
+const EMPTY_TOTALS: SalesTotals = {
+  totalCents: 0,
+  monthCents: 0,
+  currency: "BRL",
 };
-
-/** Início comercial Formação Pro (vendas do produto a partir desta data). */
-export const SALES_REPORTING_START = "2026-09-10";
-
-/** Produto Eduzz da Formação Pro. */
-export const SALES_PRODUCT_ID = "3104778";
 
 function partsInSaoPaulo(date: Date) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -39,11 +48,27 @@ function partsInSaoPaulo(date: Date) {
   };
 }
 
-export function formatSaleBrl(cents: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(cents / 100);
+function isMissingRelationError(error: {
+  message: string;
+  code?: string;
+}): boolean {
+  return (
+    error.message.includes("eduzz_sales") ||
+    error.code === "PGRST205" ||
+    error.code === "42P01"
+  );
+}
+
+function isMissingOriginColumnError(error: {
+  message: string;
+  code?: string;
+}): boolean {
+  return (
+    error.message.includes("origin_label") ||
+    error.message.includes("utm_source") ||
+    error.message.includes("affiliate_name") ||
+    error.code === "42703"
+  );
 }
 
 function accumulatePaidSales(
@@ -82,14 +107,7 @@ async function getSalesTotalsFromLedger(): Promise<SalesTotals | null> {
     .gte("paid_at", `${SALES_REPORTING_START}T00:00:00.000Z`);
 
   if (error) {
-    // Tabela ainda não migrada no projeto remoto.
-    if (
-      error.message.includes("eduzz_sales") ||
-      error.code === "PGRST205" ||
-      error.code === "42P01"
-    ) {
-      return null;
-    }
+    if (isMissingRelationError(error)) return null;
     throw new Error(error.message);
   }
 
@@ -149,7 +167,160 @@ const getSalesTotalsFromEduzzCached = unstable_cache(
  * Prefere ledger `eduzz_sales`; se a tabela ainda não existir, consulta a API Eduzz (cache 10 min).
  */
 export async function getSalesTotals(): Promise<SalesTotals> {
-  const fromLedger = await getSalesTotalsFromLedger();
-  if (fromLedger) return fromLedger;
-  return getSalesTotalsFromEduzzCached();
+  try {
+    const fromLedger = await getSalesTotalsFromLedger();
+    if (fromLedger) return fromLedger;
+  } catch (error) {
+    console.error("[sales] totais via ledger falharam", error);
+  }
+
+  try {
+    return await getSalesTotalsFromEduzzCached();
+  } catch (error) {
+    console.error("[sales] totais via Eduzz falharam", error);
+    return EMPTY_TOTALS;
+  }
+}
+
+function accumulateOrigins(
+  rows: Array<{ origin: string; amount_cents: number }>,
+): SalesOriginPoint[] {
+  const buckets = new Map<string, SalesOriginPoint>();
+
+  for (const row of rows) {
+    const origin = row.origin || "Direto";
+    const current = buckets.get(origin) ?? {
+      origin,
+      count: 0,
+      amountCents: 0,
+    };
+    current.count += 1;
+    current.amountCents += row.amount_cents;
+    buckets.set(origin, current);
+  }
+
+  return [...buckets.values()].sort((a, b) => {
+    if (b.amountCents !== a.amountCents) return b.amountCents - a.amountCents;
+    return b.count - a.count;
+  });
+}
+
+async function getSalesByOriginFromLedger(): Promise<SalesOriginPoint[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("eduzz_sales")
+    .select("amount_cents, origin_label, utm_source, affiliate_name")
+    .eq("status", "paid")
+    .gte("paid_at", `${SALES_REPORTING_START}T00:00:00.000Z`);
+
+  if (error) {
+    if (isMissingRelationError(error)) return null;
+
+    // Migration de origem ainda não aplicada: agrega sem UTM/afiliado.
+    if (isMissingOriginColumnError(error)) {
+      const fallback = await supabase
+        .from("eduzz_sales")
+        .select("amount_cents")
+        .eq("status", "paid")
+        .gte("paid_at", `${SALES_REPORTING_START}T00:00:00.000Z`);
+
+      if (fallback.error) {
+        if (isMissingRelationError(fallback.error)) return null;
+        throw new Error(fallback.error.message);
+      }
+
+      if (!fallback.data || fallback.data.length === 0) return [];
+
+      return accumulateOrigins(
+        fallback.data.map((row) => ({
+          origin: "Origem pendente de sincronização",
+          amount_cents: row.amount_cents ?? 0,
+        })),
+      );
+    }
+
+    throw new Error(error.message);
+  }
+
+  if (!data || data.length === 0) return [];
+
+  return accumulateOrigins(
+    data.map((row) => ({
+      origin: row.origin_label || "Direto",
+      amount_cents: row.amount_cents ?? 0,
+    })),
+  );
+}
+
+async function fetchEduzzSalesByOriginUncached(): Promise<SalesOriginPoint[]> {
+  const endDate = new Date().toISOString().slice(0, 10);
+  const rows: Array<{ origin: string; amount_cents: number }> = [];
+
+  let page = 1;
+  let pages = 1;
+
+  while (page <= pages) {
+    const response = await listEduzzSales({
+      startDate: SALES_REPORTING_START,
+      endDate,
+      page,
+      status: "paid",
+    });
+    pages = response.pages ?? 1;
+
+    for (const sale of response.items ?? []) {
+      const productId = sale.product?.id != null ? String(sale.product.id) : null;
+      if (productId !== SALES_PRODUCT_ID) continue;
+      if ((sale.status || "").toLowerCase() !== "paid") continue;
+
+      const cents = eduzzMoneyToCents(sale.total);
+      if (cents == null || cents <= 0) continue;
+
+      const origin = resolveSaleOriginAttribution({
+        utm: sale.utm,
+        affiliate: sale.affiliate
+          ? {
+              id: sale.affiliate.id != null ? String(sale.affiliate.id) : null,
+              name: sale.affiliate.name ?? null,
+              email: sale.affiliate.email ?? null,
+            }
+          : null,
+        tracker: sale.tracker,
+        tracker2: sale.tracker2,
+        tracker3: sale.tracker3,
+      });
+
+      rows.push({
+        origin: origin.originLabel,
+        amount_cents: cents,
+      });
+    }
+
+    page += 1;
+  }
+
+  return accumulateOrigins(rows);
+}
+
+const getSalesByOriginFromEduzzCached = unstable_cache(
+  fetchEduzzSalesByOriginUncached,
+  ["eduzz-paid-sales-by-origin", SALES_PRODUCT_ID, SALES_REPORTING_START],
+  { revalidate: 600 },
+);
+
+/** Distribuição de vendas pagas por origem (UTM / afiliado / direto). */
+export async function getSalesByOrigin(): Promise<SalesOriginPoint[]> {
+  try {
+    const fromLedger = await getSalesByOriginFromLedger();
+    if (fromLedger) return fromLedger;
+  } catch (error) {
+    console.error("[sales] origem via ledger falhou", error);
+  }
+
+  try {
+    return await getSalesByOriginFromEduzzCached();
+  } catch (error) {
+    console.error("[sales] origem via Eduzz falhou", error);
+    return [];
+  }
 }

@@ -27,6 +27,12 @@ export interface EduzzNormalizedEvent {
   /** Valor da venda em centavos (Eduzz total/paid). */
   amountCents: number | null;
   currency: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  affiliateId: string | null;
+  affiliateName: string | null;
+  originLabel: string;
   raw: Record<string, unknown>;
 }
 

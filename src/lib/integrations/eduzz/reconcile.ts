@@ -8,6 +8,7 @@ import type { Database, EnrollmentStatus } from "@/types/database";
 import { listEduzzSales, type EduzzSaleListItem } from "./client";
 import { upsertEnrollment } from "./enrollments";
 import { eduzzMoneyCurrency, eduzzMoneyToCents } from "./money";
+import { resolveSaleOriginAttribution } from "./origin";
 import { upsertEduzzSaleLedger } from "./sales-ledger";
 import { resolveOrCreateStudent } from "./students";
 import type { EduzzNormalizedEvent } from "./types";
@@ -32,6 +33,20 @@ function mapSaleStatus(status: string): EnrollmentStatus | null {
 }
 
 function saleToSyntheticEvent(sale: EduzzSaleListItem): EduzzNormalizedEvent {
+  const origin = resolveSaleOriginAttribution({
+    utm: sale.utm,
+    affiliate: sale.affiliate
+      ? {
+          id: sale.affiliate.id != null ? String(sale.affiliate.id) : null,
+          name: sale.affiliate.name ?? null,
+          email: sale.affiliate.email ?? null,
+        }
+      : null,
+    tracker: sale.tracker,
+    tracker2: sale.tracker2,
+    tracker3: sale.tracker3,
+  });
+
   return {
     externalEventId: `reconcile:sale:${sale.id}`,
     idempotencyKey: `reconcile:sale:${sale.id}`,
@@ -55,6 +70,12 @@ function saleToSyntheticEvent(sale: EduzzSaleListItem): EduzzNormalizedEvent {
     currency: sale.total
       ? eduzzMoneyCurrency(sale.total, sale.currency ?? "BRL")
       : sale.currency ?? "BRL",
+    utmSource: origin.utmSource,
+    utmMedium: origin.utmMedium,
+    utmCampaign: origin.utmCampaign,
+    affiliateId: origin.affiliateId,
+    affiliateName: origin.affiliateName,
+    originLabel: origin.originLabel,
     raw: sale as unknown as Record<string, unknown>,
   };
 }
@@ -165,6 +186,14 @@ export async function reconcileEduzzSales(
               amountCents: event.amountCents,
               currency: event.currency,
               paidAt: event.occurredAt,
+              origin: {
+                utmSource: event.utmSource,
+                utmMedium: event.utmMedium,
+                utmCampaign: event.utmCampaign,
+                affiliateId: event.affiliateId,
+                affiliateName: event.affiliateName,
+                originLabel: event.originLabel,
+              },
             });
           }
           report.synced += 1;
@@ -196,6 +225,14 @@ export async function reconcileEduzzSales(
             amountCents: event.amountCents,
             currency: event.currency,
             paidAt: event.occurredAt,
+            origin: {
+              utmSource: event.utmSource,
+              utmMedium: event.utmMedium,
+              utmCampaign: event.utmCampaign,
+              affiliateId: event.affiliateId,
+              affiliateName: event.affiliateName,
+              originLabel: event.originLabel,
+            },
           });
         } catch (err) {
           report.errors.push(

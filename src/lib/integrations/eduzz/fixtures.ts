@@ -24,6 +24,14 @@ export const invoicePaidFixture = {
     totalItems: 1,
     paidAt: "2024-01-10T17:45:00.000Z",
     paymentMethod: "creditCard",
+    affiliate: null,
+    utm: {
+      source: "instagram",
+      medium: "organic",
+      campaign: "formacao_pro",
+      content: null,
+      term: null,
+    },
     transaction: {
       id: "123456",
       key: "chavetransação",

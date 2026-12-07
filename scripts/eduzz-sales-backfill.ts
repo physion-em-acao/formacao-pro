@@ -51,6 +51,123 @@ function mapLedgerStatus(status: string): string {
   return "other";
 }
 
+function cleanText(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function resolveOrigin(sale: {
+  affiliate?: { id?: string | number | null; name?: string | null } | null;
+  utm?: {
+    source?: string | null;
+    medium?: string | null;
+    campaign?: string | null;
+  } | null;
+  tracker?: string | null;
+  tracker2?: string | null;
+  tracker3?: string | null;
+}) {
+  const affiliateName = cleanText(sale.affiliate?.name);
+  const affiliateId =
+    sale.affiliate?.id == null ? null : String(sale.affiliate.id);
+  const utmSource = cleanText(sale.utm?.source);
+  const utmMedium = cleanText(sale.utm?.medium);
+  const utmCampaign = cleanText(sale.utm?.campaign);
+  const tracker =
+    cleanText(sale.tracker) ??
+    cleanText(sale.tracker2) ??
+    cleanText(sale.tracker3);
+
+  let originLabel = "Direto";
+  if (affiliateName) originLabel = `Afiliado · ${affiliateName}`;
+  else if (utmSource && utmMedium) originLabel = `${utmSource} · ${utmMedium}`;
+  else if (utmSource) originLabel = utmSource;
+  else if (tracker) originLabel = `Tracker · ${tracker}`;
+
+  return {
+    utm_source: utmSource,
+    utm_medium: utmMedium,
+    utm_campaign: utmCampaign,
+    affiliate_id: affiliateId,
+    affiliate_name: affiliateName,
+    origin_label: originLabel,
+  };
+}
+
+/** Renovações sem UTM herdam a origem da primeira venda atribuída do mesmo aluno/curso. */
+async function applyFirstTouchOrigins(
+  supabase: ReturnType<typeof createClient>,
+): Promise<number> {
+  const { data, error } = await supabase
+    .from("eduzz_sales")
+    .select(
+      "id, enrollment_id, student_id, course_id, paid_at, origin_label, utm_source, utm_medium, utm_campaign, affiliate_id, affiliate_name",
+    )
+    .eq("status", "paid")
+    .order("paid_at", { ascending: true });
+
+  if (error) throw new Error(error.message);
+
+  type OriginSeed = {
+    origin_label: string;
+    utm_source: string | null;
+    utm_medium: string | null;
+    utm_campaign: string | null;
+    affiliate_id: string | null;
+    affiliate_name: string | null;
+  };
+
+  const seeds = new Map<string, OriginSeed>();
+  let updated = 0;
+
+  for (const row of data ?? []) {
+    const subject =
+      row.enrollment_id ??
+      (row.student_id && row.course_id
+        ? `${row.student_id}:${row.course_id}`
+        : null);
+    if (!subject) continue;
+
+    const isAttributed =
+      Boolean(row.utm_source) ||
+      Boolean(row.affiliate_name) ||
+      (Boolean(row.origin_label) && row.origin_label !== "Direto");
+
+    if (isAttributed && !seeds.has(subject)) {
+      seeds.set(subject, {
+        origin_label: row.origin_label,
+        utm_source: row.utm_source,
+        utm_medium: row.utm_medium,
+        utm_campaign: row.utm_campaign,
+        affiliate_id: row.affiliate_id,
+        affiliate_name: row.affiliate_name,
+      });
+      continue;
+    }
+
+    if (isAttributed || !seeds.has(subject)) continue;
+
+    const seed = seeds.get(subject)!;
+    const { error: updateError } = await supabase
+      .from("eduzz_sales")
+      .update({
+        origin_label: seed.origin_label,
+        utm_source: seed.utm_source,
+        utm_medium: seed.utm_medium,
+        utm_campaign: seed.utm_campaign,
+        affiliate_id: seed.affiliate_id,
+        affiliate_name: seed.affiliate_name,
+      })
+      .eq("id", row.id);
+
+    if (updateError) throw new Error(updateError.message);
+    updated += 1;
+  }
+
+  return updated;
+}
+
 async function getAccessToken(): Promise<string> {
   if (process.env.EDUZZ_API_KEY?.trim()) {
     return process.env.EDUZZ_API_KEY.trim();
@@ -142,6 +259,19 @@ async function main() {
         total?: { currency?: string; value?: number } | null;
         product?: { id?: string | number };
         buyer?: { email?: string; id?: string | number };
+        affiliate?: {
+          id?: string | number | null;
+          name?: string | null;
+          email?: string | null;
+        } | null;
+        utm?: {
+          source?: string | null;
+          medium?: string | null;
+          campaign?: string | null;
+        } | null;
+        tracker?: string | null;
+        tracker2?: string | null;
+        tracker3?: string | null;
       }>;
     };
 
@@ -188,6 +318,7 @@ async function main() {
         enrollmentId = enrollment?.id ?? null;
       }
 
+      const origin = resolveOrigin(sale);
       const { error } = await supabase.from("eduzz_sales").upsert(
         {
           eduzz_sale_id: String(sale.id),
@@ -202,6 +333,7 @@ async function main() {
             "BRL"
           ).toUpperCase(),
           paid_at: sale.paidAt || sale.createdAt || null,
+          ...origin,
         },
         { onConflict: "eduzz_sale_id" },
       );
@@ -217,6 +349,8 @@ async function main() {
     await sleep(350);
   }
 
+  const firstTouchUpdated = await applyFirstTouchOrigins(supabase);
+
   console.log(
     JSON.stringify(
       {
@@ -225,6 +359,7 @@ async function main() {
         range: { start: START, end: END },
         report: {
           ...report,
+          firstTouchUpdated,
           paidTotalBrl: (report.paidCents / 100).toLocaleString("pt-BR", {
             style: "currency",
             currency: "BRL",

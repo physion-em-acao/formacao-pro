@@ -187,6 +187,14 @@ async function applyEduzzEvent(
         amountCents: event.amountCents,
         currency: event.currency,
         paidAt: event.occurredAt,
+        origin: {
+          utmSource: event.utmSource,
+          utmMedium: event.utmMedium,
+          utmCampaign: event.utmCampaign,
+          affiliateId: event.affiliateId,
+          affiliateName: event.affiliateName,
+          originLabel: event.originLabel,
+        },
       });
     }
 

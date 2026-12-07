@@ -18,6 +18,9 @@ describe("normalizeEduzzPayload", () => {
     expect(event.productIds).toEqual(["P567"]);
     expect(event.buyerEmail).toBe("alice.johnson@example.com");
     expect(event.idempotencyKey).toBe(invoicePaidFixture.id);
+    expect(event.utmSource).toBe("instagram");
+    expect(event.utmMedium).toBe("organic");
+    expect(event.originLabel).toBe("instagram · organic");
   });
 
   it("mapeia reembolso", () => {

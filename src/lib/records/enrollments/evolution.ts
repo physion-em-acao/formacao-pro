@@ -6,6 +6,7 @@ import type {
   EnrollmentEvolutionPoint,
   EnrollmentEvolutionSeries,
 } from "./evolution-types";
+import { SALES_REPORTING_START } from "./sales-types";
 
 export type {
   EnrollmentEvolutionPeriod,
@@ -29,6 +30,17 @@ const MONTH_SHORT = [
   "nov",
   "dez",
 ] as const;
+
+type EvolutionEvent = {
+  at: string;
+  kind: "new" | "renewal";
+};
+
+type CountBucket = {
+  total: number;
+  newAdhesions: number;
+  renewals: number;
+};
 
 function partsInTimeZone(date: Date) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -91,67 +103,170 @@ function monthLabel(parts: { month: number; year: number }, withYear: boolean) {
   return withYear ? `${base}/${String(parts.year).slice(2)}` : base;
 }
 
+function emptyBucket(): CountBucket {
+  return { total: 0, newAdhesions: 0, renewals: 0 };
+}
+
+function incrementBucket(map: Map<string, CountBucket>, key: string, kind: EvolutionEvent["kind"]) {
+  const current = map.get(key) ?? emptyBucket();
+  current.total += 1;
+  if (kind === "new") current.newAdhesions += 1;
+  else current.renewals += 1;
+  map.set(key, current);
+}
+
 function buildSeries(
-  counts: Map<string, number>,
+  counts: Map<string, CountBucket>,
   keys: Array<{ key: string; label: string }>,
 ): EnrollmentEvolutionPoint[] {
-  return keys.map(({ key, label }) => ({
-    key,
-    label,
-    total: counts.get(key) ?? 0,
-  }));
+  return keys.map(({ key, label }) => {
+    const bucket = counts.get(key) ?? emptyBucket();
+    return {
+      key,
+      label,
+      total: bucket.total,
+      newAdhesions: bucket.newAdhesions,
+      renewals: bucket.renewals,
+    };
+  });
+}
+
+function subjectKey(row: {
+  enrollment_id: string | null;
+  student_id: string | null;
+  course_id: string | null;
+  eduzz_sale_id?: string;
+}): string {
+  if (row.enrollment_id) return `enrollment:${row.enrollment_id}`;
+  if (row.student_id && row.course_id) {
+    return `student-course:${row.student_id}:${row.course_id}`;
+  }
+  if (row.student_id) return `student:${row.student_id}`;
+  return `sale:${row.eduzz_sale_id ?? "unknown"}`;
 }
 
 /**
- * Evolução de matrículas por dia (30d), mês (12m) e ano (5a),
- * com base em `enrolled_at` no fuso America/Sao_Paulo.
+ * Classifica vendas pagas: a primeira de cada aluno/curso é nova adesão;
+ * as seguintes são renovação. Usa o histórico completo desde o início comercial.
+ */
+function classifyPaidSales(
+  rows: Array<{
+    eduzz_sale_id: string;
+    paid_at: string | null;
+    enrollment_id: string | null;
+    student_id: string | null;
+    course_id: string | null;
+  }>,
+): EvolutionEvent[] {
+  const sorted = [...rows]
+    .filter((row) => row.paid_at)
+    .sort((a, b) => {
+      const aTime = new Date(a.paid_at!).getTime();
+      const bTime = new Date(b.paid_at!).getTime();
+      if (aTime !== bTime) return aTime - bTime;
+      return a.eduzz_sale_id.localeCompare(b.eduzz_sale_id);
+    });
+
+  const seenSubjects = new Set<string>();
+  const events: EvolutionEvent[] = [];
+
+  for (const row of sorted) {
+    const key = subjectKey(row);
+    const kind = seenSubjects.has(key) ? "renewal" : "new";
+    seenSubjects.add(key);
+    events.push({ at: row.paid_at!, kind });
+  }
+
+  return events;
+}
+
+async function loadEvolutionEvents(): Promise<EvolutionEvent[]> {
+  const supabase = await createClient();
+  const nowParts = partsInTimeZone(new Date());
+  const yearStartYear = nowParts.year - 4;
+
+  const rangeStartUtc = new Date(
+    Date.UTC(yearStartYear, 0, 1) - 12 * 60 * 60 * 1000,
+  );
+  const reportingStart = new Date(`${SALES_REPORTING_START}T00:00:00.000Z`);
+  const queryStart =
+    reportingStart.getTime() > rangeStartUtc.getTime()
+      ? reportingStart
+      : rangeStartUtc;
+
+  const { data: sales, error: salesError } = await supabase
+    .from("eduzz_sales")
+    .select("eduzz_sale_id, paid_at, enrollment_id, student_id, course_id")
+    .eq("status", "paid")
+    .not("paid_at", "is", null)
+    .gte("paid_at", queryStart.toISOString())
+    .order("paid_at", { ascending: true });
+
+  if (!salesError && sales && sales.length > 0) {
+    return classifyPaidSales(sales);
+  }
+
+  if (
+    salesError &&
+    !salesError.message.includes("eduzz_sales") &&
+    salesError.code !== "PGRST205" &&
+    salesError.code !== "42P01"
+  ) {
+    throw new Error(salesError.message);
+  }
+
+  // Fallback: só matrículas → todas contam como nova adesão.
+  const { data: enrollments, error: enrollmentError } = await supabase
+    .from("enrollments")
+    .select("enrolled_at")
+    .gte("enrolled_at", queryStart.toISOString())
+    .order("enrolled_at", { ascending: true });
+
+  if (enrollmentError) {
+    throw new Error(enrollmentError.message);
+  }
+
+  return (enrollments ?? [])
+    .filter((row) => Boolean(row.enrolled_at))
+    .map((row) => ({ at: row.enrolled_at, kind: "new" as const }));
+}
+
+/**
+ * Evolução de vendas pagas por dia (30d), mês (12m) e ano (5a),
+ * separando nova adesão × renovação (fuso America/Sao_Paulo).
  */
 export async function getEnrollmentEvolution(): Promise<EnrollmentEvolutionSeries> {
-  const supabase = await createClient();
   const nowParts = partsInTimeZone(new Date());
   const dayStartParts = addCalendarDays(nowParts, -29);
   const monthStartParts = addCalendarMonths(nowParts, -11);
   const yearStartYear = nowParts.year - 4;
 
-  // Margem em UTC para não perder borda do fuso ao filtrar no banco.
-  const rangeStartUtc = new Date(
-    Date.UTC(yearStartYear, 0, 1) - 12 * 60 * 60 * 1000,
-  );
+  const events = await loadEvolutionEvents();
 
-  const { data, error } = await supabase
-    .from("enrollments")
-    .select("enrolled_at")
-    .gte("enrolled_at", rangeStartUtc.toISOString())
-    .order("enrolled_at", { ascending: true });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  const dayCounts = new Map<string, number>();
-  const monthCounts = new Map<string, number>();
-  const yearCounts = new Map<string, number>();
+  const dayCounts = new Map<string, CountBucket>();
+  const monthCounts = new Map<string, CountBucket>();
+  const yearCounts = new Map<string, CountBucket>();
 
   const dayStartKey = dayKeyFromParts(dayStartParts);
   const monthStartKey = monthKeyFromParts(monthStartParts);
 
-  for (const row of data ?? []) {
-    const enrolledAt = new Date(row.enrolled_at);
-    if (Number.isNaN(enrolledAt.getTime())) continue;
+  for (const event of events) {
+    const at = new Date(event.at);
+    if (Number.isNaN(at.getTime())) continue;
 
-    const parts = partsInTimeZone(enrolledAt);
+    const parts = partsInTimeZone(at);
     const dKey = dayKeyFromParts(parts);
     const mKey = monthKeyFromParts(parts);
     const yKey = String(parts.year);
 
     if (dKey >= dayStartKey) {
-      dayCounts.set(dKey, (dayCounts.get(dKey) ?? 0) + 1);
+      incrementBucket(dayCounts, dKey, event.kind);
     }
     if (mKey >= monthStartKey) {
-      monthCounts.set(mKey, (monthCounts.get(mKey) ?? 0) + 1);
+      incrementBucket(monthCounts, mKey, event.kind);
     }
     if (parts.year >= yearStartYear) {
-      yearCounts.set(yKey, (yearCounts.get(yKey) ?? 0) + 1);
+      incrementBucket(yearCounts, yKey, event.kind);
     }
   }
 

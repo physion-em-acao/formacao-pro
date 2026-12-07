@@ -13,7 +13,14 @@ import {
   type EduzzWebhookEnvelope,
 } from "./schema";
 import { eduzzMoneyCurrency, eduzzMoneyToCents } from "./money";
+import {
+  readAffiliate,
+  readUtm,
+  resolveSaleOriginAttribution,
+} from "./origin";
 import type { EduzzMappedStatus, EduzzNormalizedEvent } from "./types";
+
+const EMPTY_ORIGIN = resolveSaleOriginAttribution({});
 
 function asPhone(parts: {
   countryCode?: string | null;
@@ -59,6 +66,12 @@ export function normalizeEduzzEnvelope(
     occurredAt: envelope.sentDate ?? null,
     amountCents: null,
     currency: null,
+    utmSource: EMPTY_ORIGIN.utmSource,
+    utmMedium: EMPTY_ORIGIN.utmMedium,
+    utmCampaign: EMPTY_ORIGIN.utmCampaign,
+    affiliateId: EMPTY_ORIGIN.affiliateId,
+    affiliateName: EMPTY_ORIGIN.affiliateName,
+    originLabel: EMPTY_ORIGIN.originLabel,
     raw: {
       id: envelope.id,
       event: envelope.event,
@@ -94,6 +107,10 @@ function normalizeInvoice(
       ? (data as { paidAt: string }).paidAt
       : null;
   const amountSource = data.paid ?? data.price ?? null;
+  const origin = resolveSaleOriginAttribution({
+    utm: readUtm((data as { utm?: unknown }).utm),
+    affiliate: readAffiliate((data as { affiliate?: unknown }).affiliate),
+  });
 
   return {
     ...base,
@@ -111,6 +128,12 @@ function normalizeInvoice(
     occurredAt: paidAt ?? base.occurredAt,
     amountCents: eduzzMoneyToCents(amountSource),
     currency: amountSource ? eduzzMoneyCurrency(amountSource) : null,
+    utmSource: origin.utmSource,
+    utmMedium: origin.utmMedium,
+    utmCampaign: origin.utmCampaign,
+    affiliateId: origin.affiliateId,
+    affiliateName: origin.affiliateName,
+    originLabel: origin.originLabel,
   };
 }
 

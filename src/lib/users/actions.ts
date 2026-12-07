@@ -6,9 +6,26 @@ import { recordAudit } from "@/lib/audit/record";
 import type { AppRole } from "@/lib/auth/permissions";
 import { getPasswordRedirectTo } from "@/lib/auth/password-redirect";
 import { requirePermission } from "@/lib/auth/session";
+import { getAppUrl } from "@/lib/env/server";
 import { emptyToNull, type ActionResult } from "@/lib/records/shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+
+function assertPublicInviteRedirect(): ActionResult | null {
+  const appUrl = getAppUrl();
+  const isLocal =
+    appUrl.includes("localhost") ||
+    appUrl.includes("127.0.0.1") ||
+    appUrl.startsWith("http://");
+
+  if (!isLocal) return null;
+
+  return {
+    ok: false,
+    error:
+      "O link de convite usaria localhost/HTTP. Envie o convite pelo ambiente de produção (com NEXT_APP_URL=https://formacao-pro.escarlletalves.com) ou ajuste NEXT_APP_URL neste ambiente.",
+  };
+}
 
 import {
   inviteUserSchema,
@@ -56,6 +73,9 @@ export async function inviteUser(
   if (existingProfile) {
     return { ok: false, error: "Já existe um usuário com este e-mail." };
   }
+
+  const redirectGuard = assertPublicInviteRedirect();
+  if (redirectGuard) return redirectGuard;
 
   const { data: invited, error: inviteError } =
     await admin.auth.admin.inviteUserByEmail(normalizedEmail, {
@@ -238,6 +258,9 @@ export async function sendPasswordReset(
       error: "Ative o usuário antes de enviar o link de senha.",
     };
   }
+
+  const redirectGuard = assertPublicInviteRedirect();
+  if (redirectGuard) return redirectGuard;
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(current.email, {

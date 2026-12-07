@@ -34,6 +34,21 @@ export interface EduzzSaleListItem {
     email?: string;
     phone?: string;
   };
+  affiliate?: {
+    id?: string | number | null;
+    name?: string | null;
+    email?: string | null;
+  } | null;
+  utm?: {
+    source?: string | null;
+    medium?: string | null;
+    campaign?: string | null;
+    content?: string | null;
+    term?: string | null;
+  } | null;
+  tracker?: string | null;
+  tracker2?: string | null;
+  tracker3?: string | null;
 }
 
 export interface EduzzSalesListResponse {
@@ -70,16 +85,8 @@ export interface EduzzSubscriptionsListResponse {
   items: EduzzSubscriptionListItem[];
 }
 
-/**
- * Token server-to-server (client_credentials) ou token pessoal (EDUZZ_API_KEY).
- * @see https://developers.eduzz.com/docs/api/app-token
- */
-export async function getEduzzAccessToken(): Promise<string> {
+async function getEduzzOAuthToken(): Promise<string> {
   const env = getServerEnv();
-
-  if (env.EDUZZ_API_KEY) {
-    return env.EDUZZ_API_KEY;
-  }
 
   if (!env.EDUZZ_CLIENT_ID || !env.EDUZZ_CLIENT_SECRET) {
     throw new Error(
@@ -114,6 +121,50 @@ export async function getEduzzAccessToken(): Promise<string> {
   return json.access_token;
 }
 
+/**
+ * Token server-to-server (client_credentials) ou token pessoal (EDUZZ_API_KEY).
+ * Prefere OAuth fresco quando há client credentials (API_KEY pessoal expira).
+ * @see https://developers.eduzz.com/docs/api/app-token
+ */
+export async function getEduzzAccessToken(): Promise<string> {
+  const env = getServerEnv();
+
+  if (env.EDUZZ_CLIENT_ID && env.EDUZZ_CLIENT_SECRET) {
+    return getEduzzOAuthToken();
+  }
+
+  if (env.EDUZZ_API_KEY) {
+    return env.EDUZZ_API_KEY;
+  }
+
+  throw new Error(
+    "Configure EDUZZ_CLIENT_ID/EDUZZ_CLIENT_SECRET ou EDUZZ_API_KEY.",
+  );
+}
+
+async function fetchEduzzSalesPage(params: {
+  startDate: string;
+  endDate: string;
+  page?: number;
+  status?: string;
+  accessToken: string;
+}): Promise<Response> {
+  const url = new URL(`${API_BASE}/myeduzz/v1/sales`);
+  url.searchParams.set("startDate", params.startDate);
+  url.searchParams.set("endDate", params.endDate);
+  if (params.page) url.searchParams.set("page", String(params.page));
+  if (params.status) url.searchParams.set("status", params.status);
+
+  return fetch(url, {
+    method: "GET",
+    headers: {
+      accept: "application/json",
+      authorization: `bearer ${params.accessToken}`,
+    },
+    cache: "no-store",
+  });
+}
+
 /** GET /myeduzz/v1/sales — escopo myeduzz_sales_read */
 export async function listEduzzSales(params: {
   startDate: string;
@@ -122,21 +173,20 @@ export async function listEduzzSales(params: {
   status?: string;
   accessToken?: string;
 }): Promise<EduzzSalesListResponse> {
-  const token = params.accessToken ?? (await getEduzzAccessToken());
-  const url = new URL(`${API_BASE}/myeduzz/v1/sales`);
-  url.searchParams.set("startDate", params.startDate);
-  url.searchParams.set("endDate", params.endDate);
-  if (params.page) url.searchParams.set("page", String(params.page));
-  if (params.status) url.searchParams.set("status", params.status);
+  const env = getServerEnv();
+  let token = params.accessToken ?? (await getEduzzAccessToken());
+  let response = await fetchEduzzSalesPage({ ...params, accessToken: token });
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      accept: "application/json",
-      authorization: `bearer ${token}`,
-    },
-    cache: "no-store",
-  });
+  // Se um token explícito/API_KEY expirou, tenta OAuth fresco uma vez.
+  if (
+    response.status === 401 &&
+    !params.accessToken &&
+    env.EDUZZ_CLIENT_ID &&
+    env.EDUZZ_CLIENT_SECRET
+  ) {
+    token = await getEduzzOAuthToken();
+    response = await fetchEduzzSalesPage({ ...params, accessToken: token });
+  }
 
   if (!response.ok) {
     const body = await response.text();
