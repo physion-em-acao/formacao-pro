@@ -52,6 +52,9 @@ export async function upsertEduzzSaleLedger(params: {
   amountCents: number;
   currency?: string | null;
   paidAt?: string | null;
+  saleCreatedAt?: string | null;
+  creditAt?: string | null;
+  dueAt?: string | null;
   origin?: SaleOriginAttribution | null;
 }): Promise<void> {
   const {
@@ -64,6 +67,9 @@ export async function upsertEduzzSaleLedger(params: {
     amountCents,
     currency,
     paidAt,
+    saleCreatedAt,
+    creditAt,
+    dueAt,
     origin,
   } = params;
 
@@ -85,6 +91,10 @@ export async function upsertEduzzSaleLedger(params: {
   if (ledgerStatus === "paid" && paidAt) {
     row.paid_at = paidAt;
   }
+
+  if (saleCreatedAt) row.sale_created_at = saleCreatedAt;
+  if (creditAt) row.credit_at = creditAt;
+  if (dueAt) row.due_at = dueAt;
 
   if (origin) {
     row.utm_source = origin.utmSource;

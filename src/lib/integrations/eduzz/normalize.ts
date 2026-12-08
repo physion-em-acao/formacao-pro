@@ -61,9 +61,14 @@ export function normalizeEduzzEnvelope(
     buyerEmail: null,
     buyerName: null,
     buyerPhone: null,
+    buyerDocument: null,
+    buyerAddress: null,
     contractReason: null,
     contractStatus: null,
     occurredAt: envelope.sentDate ?? null,
+    saleCreatedAt: null,
+    creditAt: null,
+    dueAt: null,
     amountCents: null,
     currency: null,
     utmSource: EMPTY_ORIGIN.utmSource,
@@ -102,10 +107,18 @@ function normalizeInvoice(
   const data = eduzzInvoiceDataSchema.parse(envelope.data);
   const person = data.student ?? data.buyer;
   const productIds = unique((data.items ?? []).map((item) => item.productId));
-  const paidAt =
-    typeof (data as { paidAt?: unknown }).paidAt === "string"
-      ? (data as { paidAt: string }).paidAt
-      : null;
+  const raw = data as {
+    paidAt?: unknown;
+    createdAt?: unknown;
+    creditDate?: unknown;
+    dueDate?: unknown;
+  };
+  const paidAt = typeof raw.paidAt === "string" ? raw.paidAt : null;
+  const saleCreatedAt =
+    typeof raw.createdAt === "string" ? raw.createdAt : null;
+  const creditAt =
+    typeof raw.creditDate === "string" ? raw.creditDate : null;
+  const dueAt = typeof raw.dueDate === "string" ? raw.dueDate : null;
   const amountSource = data.paid ?? data.price ?? null;
   const origin = resolveSaleOriginAttribution({
     utm: readUtm((data as { utm?: unknown }).utm),
@@ -125,7 +138,24 @@ function normalizeInvoice(
     buyerName: person?.name ?? data.buyer?.name ?? null,
     buyerPhone:
       person?.cellphone ?? person?.phone ?? data.buyer?.cellphone ?? data.buyer?.phone ?? null,
+    buyerDocument: person?.document ?? data.buyer?.document ?? null,
+    buyerAddress: (() => {
+      const address = person?.address ?? data.buyer?.address;
+      if (!address) return null;
+      return {
+        street: address.street ?? null,
+        number: address.number ?? null,
+        complement: address.complement ?? null,
+        neighborhood: address.neighborhood ?? null,
+        city: address.city ?? null,
+        state: address.state ?? null,
+        postalCode: address.zipCode ?? null,
+      };
+    })(),
     occurredAt: paidAt ?? base.occurredAt,
+    saleCreatedAt,
+    creditAt,
+    dueAt,
     amountCents: eduzzMoneyToCents(amountSource),
     currency: amountSource ? eduzzMoneyCurrency(amountSource) : null,
     utmSource: origin.utmSource,

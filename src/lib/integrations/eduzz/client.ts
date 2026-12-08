@@ -16,11 +16,35 @@ export interface EduzzMoney {
   value?: number;
 }
 
+export interface EduzzBuyerAddress {
+  zipCode?: string | null;
+  street?: string | null;
+  number?: string | null;
+  complement?: string | null;
+  neighborhood?: string | null;
+  city?: string | null;
+  state?: string | null;
+}
+
+export interface EduzzBuyer {
+  id?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  phone2?: string | null;
+  phone3?: string | null;
+  document?: string;
+  address?: EduzzBuyerAddress | null;
+}
+
 export interface EduzzSaleListItem {
   id: string;
   contractId?: string | null;
   status: string;
   paidAt?: string | null;
+  /** Data de crédito Eduzz (quando disponível no detalhe). */
+  creditDate?: string | null;
+  dueDate?: string | null;
   createdAt?: string;
   updatedAt?: string;
   currency?: string;
@@ -28,12 +52,7 @@ export interface EduzzSaleListItem {
   grossGain?: EduzzMoney | null;
   netGain?: EduzzMoney | null;
   product?: { id?: string; name?: string; sku?: string | null };
-  buyer?: {
-    id?: string;
-    name?: string;
-    email?: string;
-    phone?: string;
-  };
+  buyer?: EduzzBuyer;
   affiliate?: {
     id?: string | number | null;
     name?: string | null;
@@ -83,6 +102,27 @@ export interface EduzzSubscriptionsListResponse {
   itemsPerPage?: number;
   totalItems?: number;
   items: EduzzSubscriptionListItem[];
+}
+
+export interface EduzzCustomerDetails {
+  id?: string;
+  name?: string;
+  email?: string;
+  phone?: {
+    countryCode?: string | null;
+    areaCode?: string | null;
+    number?: string | null;
+  } | null;
+  address?: {
+    street?: string | null;
+    number?: string | null;
+    supplement?: string | null;
+    cep?: string | null;
+    state?: string | null;
+    country?: string | null;
+    city?: string | null;
+    neighborhood?: string | null;
+  } | null;
 }
 
 async function getEduzzOAuthToken(): Promise<string> {
@@ -238,4 +278,64 @@ export async function listEduzzSubscriptions(params: {
   }
 
   return (await response.json()) as EduzzSubscriptionsListResponse;
+}
+
+/** GET /myeduzz/v1/sales/:id — inclui endereço completo do comprador. */
+export async function getEduzzSale(
+  saleId: string,
+  accessToken?: string,
+): Promise<EduzzSaleListItem> {
+  const token = accessToken ?? (await getEduzzAccessToken());
+  const response = await fetch(`${API_BASE}/myeduzz/v1/sales/${saleId}`, {
+    method: "GET",
+    headers: {
+      accept: "application/json",
+      authorization: `bearer ${token}`,
+    },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(
+      `Falha ao obter venda Eduzz ${saleId} (${response.status}): ${body}`,
+    );
+  }
+
+  return (await response.json()) as EduzzSaleListItem;
+}
+
+/**
+ * GET /myeduzz/v1/customers/:email — escopo myeduzz_customers_read
+ * Fallback de endereço quando não há detalhe de venda.
+ */
+export async function getEduzzCustomer(
+  email: string,
+  accessToken?: string,
+): Promise<EduzzCustomerDetails | null> {
+  const token = accessToken ?? (await getEduzzAccessToken());
+  const response = await fetch(
+    `${API_BASE}/myeduzz/v1/customers/${encodeURIComponent(email)}`,
+    {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        authorization: `bearer ${token}`,
+      },
+      cache: "no-store",
+    },
+  );
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(
+      `Falha ao obter cliente Eduzz ${email} (${response.status}): ${body}`,
+    );
+  }
+
+  return (await response.json()) as EduzzCustomerDetails;
 }

@@ -114,6 +114,14 @@ export interface Database {
           full_name: string;
           email: string;
           phone: string | null;
+          cpf: string | null;
+          address_street: string | null;
+          address_number: string | null;
+          address_complement: string | null;
+          address_neighborhood: string | null;
+          address_city: string | null;
+          address_state: string | null;
+          address_postal_code: string | null;
           status: StudentStatus;
           email_opt_in: boolean;
           whatsapp_opt_in: boolean;
@@ -127,6 +135,14 @@ export interface Database {
           full_name: string;
           email: string;
           phone?: string | null;
+          cpf?: string | null;
+          address_street?: string | null;
+          address_number?: string | null;
+          address_complement?: string | null;
+          address_neighborhood?: string | null;
+          address_city?: string | null;
+          address_state?: string | null;
+          address_postal_code?: string | null;
           status?: StudentStatus;
           email_opt_in?: boolean;
           whatsapp_opt_in?: boolean;
@@ -226,6 +242,12 @@ export interface Database {
           amount_cents: number;
           currency: string;
           paid_at: string | null;
+          /** createdAt da fatura na Eduzz */
+          sale_created_at: string | null;
+          /** creditDate da fatura na Eduzz */
+          credit_at: string | null;
+          /** dueDate (vencimento) da fatura na Eduzz */
+          due_at: string | null;
           utm_source: string | null;
           utm_medium: string | null;
           utm_campaign: string | null;
@@ -245,6 +267,9 @@ export interface Database {
           amount_cents: number;
           currency?: string;
           paid_at?: string | null;
+          sale_created_at?: string | null;
+          credit_at?: string | null;
+          due_at?: string | null;
           utm_source?: string | null;
           utm_medium?: string | null;
           utm_campaign?: string | null;

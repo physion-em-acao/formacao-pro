@@ -63,9 +63,24 @@ function saleToSyntheticEvent(sale: EduzzSaleListItem): EduzzNormalizedEvent {
     buyerEmail: sale.buyer?.email?.toLowerCase() ?? null,
     buyerName: sale.buyer?.name ?? null,
     buyerPhone: sale.buyer?.phone ?? null,
+    buyerDocument: sale.buyer?.document ?? null,
+    buyerAddress: sale.buyer?.address
+      ? {
+          street: sale.buyer.address.street ?? null,
+          number: sale.buyer.address.number ?? null,
+          complement: sale.buyer.address.complement ?? null,
+          neighborhood: sale.buyer.address.neighborhood ?? null,
+          city: sale.buyer.address.city ?? null,
+          state: sale.buyer.address.state ?? null,
+          postalCode: sale.buyer.address.zipCode ?? null,
+        }
+      : null,
     contractReason: null,
     contractStatus: null,
     occurredAt: sale.paidAt ?? sale.createdAt ?? null,
+    saleCreatedAt: sale.createdAt ?? null,
+    creditAt: sale.creditDate ?? null,
+    dueAt: sale.dueDate ?? null,
     amountCents: eduzzMoneyToCents(sale.total),
     currency: sale.total
       ? eduzzMoneyCurrency(sale.total, sale.currency ?? "BRL")
@@ -167,6 +182,8 @@ export async function reconcileEduzzSales(
             email: event.buyerEmail,
             fullName: event.buyerName,
             phone: event.buyerPhone,
+            document: event.buyerDocument,
+            address: event.buyerAddress,
           });
           const upserted = await upsertEnrollment({
             supabase,
@@ -186,6 +203,9 @@ export async function reconcileEduzzSales(
               amountCents: event.amountCents,
               currency: event.currency,
               paidAt: event.occurredAt,
+              saleCreatedAt: event.saleCreatedAt,
+              creditAt: event.creditAt,
+              dueAt: event.dueAt,
               origin: {
                 utmSource: event.utmSource,
                 utmMedium: event.utmMedium,
@@ -212,6 +232,26 @@ export async function reconcileEduzzSales(
         continue;
       }
 
+      // Atualiza CPF/telefone quando a listagem já traz o comprador.
+      if (!params.dryRun) {
+        try {
+          await resolveOrCreateStudent(supabase, {
+            buyerId: event.buyerId,
+            email: event.buyerEmail,
+            fullName: event.buyerName,
+            phone: event.buyerPhone,
+            document: event.buyerDocument,
+            address: event.buyerAddress,
+          });
+        } catch (err) {
+          report.errors.push(
+            err instanceof Error
+              ? err.message
+              : `Erro ao atualizar aluno da venda ${sale.id}`,
+          );
+        }
+      }
+
       // Ledger de receita: sempre 1 linha por sale_id (cobranças recorrentes inclusive).
       if (!params.dryRun && event.amountCents != null) {
         try {
@@ -225,6 +265,9 @@ export async function reconcileEduzzSales(
             amountCents: event.amountCents,
             currency: event.currency,
             paidAt: event.occurredAt,
+            saleCreatedAt: event.saleCreatedAt,
+            creditAt: event.creditAt,
+            dueAt: event.dueAt,
             origin: {
               utmSource: event.utmSource,
               utmMedium: event.utmMedium,

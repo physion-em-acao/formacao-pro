@@ -9,6 +9,27 @@ import { createClient } from "@/lib/supabase/server";
 
 import { studentFormSchema, type StudentFormInput } from "./schemas";
 
+function toStudentPayload(data: StudentFormInput) {
+  return {
+    full_name: data.full_name,
+    email: data.email.toLowerCase(),
+    phone: emptyToNull(data.phone),
+    cpf: emptyToNull(data.cpf),
+    address_street: emptyToNull(data.address_street),
+    address_number: emptyToNull(data.address_number),
+    address_complement: emptyToNull(data.address_complement),
+    address_neighborhood: emptyToNull(data.address_neighborhood),
+    address_city: emptyToNull(data.address_city),
+    address_state: emptyToNull(data.address_state),
+    address_postal_code: emptyToNull(data.address_postal_code),
+    status: data.status,
+    email_opt_in: data.email_opt_in,
+    whatsapp_opt_in: data.whatsapp_opt_in,
+    eduzz_buyer_id: emptyToNull(data.eduzz_buyer_id),
+    notes: emptyToNull(data.notes),
+  };
+}
+
 export async function createStudent(
   input: StudentFormInput,
 ): Promise<ActionResult> {
@@ -20,27 +41,19 @@ export async function createStudent(
   }
 
   const supabase = await createClient();
-  const payload = {
-    full_name: parsed.data.full_name,
-    email: parsed.data.email.toLowerCase(),
-    phone: emptyToNull(parsed.data.phone),
-    status: parsed.data.status,
-    email_opt_in: parsed.data.email_opt_in,
-    whatsapp_opt_in: parsed.data.whatsapp_opt_in,
-    eduzz_buyer_id: emptyToNull(parsed.data.eduzz_buyer_id),
-    notes: emptyToNull(parsed.data.notes),
-  };
-
   const { data, error } = await supabase
     .from("students")
-    .insert(payload)
+    .insert(toStudentPayload(parsed.data))
     .select("id")
     .single();
 
   if (error) {
     return {
       ok: false,
-      error: error.code === "23505" ? "E-mail ou ID Eduzz já cadastrado." : error.message,
+      error:
+        error.code === "23505"
+          ? "E-mail, CPF ou ID Eduzz já cadastrado."
+          : error.message,
     };
   }
 
@@ -70,22 +83,16 @@ export async function updateStudent(
   const supabase = await createClient();
   const { error } = await supabase
     .from("students")
-    .update({
-      full_name: parsed.data.full_name,
-      email: parsed.data.email.toLowerCase(),
-      phone: emptyToNull(parsed.data.phone),
-      status: parsed.data.status,
-      email_opt_in: parsed.data.email_opt_in,
-      whatsapp_opt_in: parsed.data.whatsapp_opt_in,
-      eduzz_buyer_id: emptyToNull(parsed.data.eduzz_buyer_id),
-      notes: emptyToNull(parsed.data.notes),
-    })
+    .update(toStudentPayload(parsed.data))
     .eq("id", id);
 
   if (error) {
     return {
       ok: false,
-      error: error.code === "23505" ? "E-mail ou ID Eduzz já cadastrado." : error.message,
+      error:
+        error.code === "23505"
+          ? "E-mail, CPF ou ID Eduzz já cadastrado."
+          : error.message,
     };
   }
 

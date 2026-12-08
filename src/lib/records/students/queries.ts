@@ -128,6 +128,173 @@ export async function getStudent(id: string): Promise<Student | null> {
   return data;
 }
 
+export type StudentEnrollmentSummary = {
+  id: string;
+  status: EnrollmentStatus;
+  enrolled_at: string;
+  expires_at: string | null;
+  course: { id: string; name: string } | null;
+};
+
+export type StudentPaymentHistoryItem = {
+  id: string;
+  eduzz_sale_id: string;
+  status: string;
+  amount_cents: number;
+  currency: string;
+  paid_at: string | null;
+  /** createdAt da fatura na Eduzz (fallback: created_at local). */
+  sale_created_at: string | null;
+  credit_at: string | null;
+  due_at: string | null;
+  course: { id: string; name: string } | null;
+};
+
+export type StudentProfile = {
+  student: Student;
+  enrollments: StudentEnrollmentSummary[];
+  payments: StudentPaymentHistoryItem[];
+  paymentsAvailable: boolean;
+  /** Datas da última fatura paga (espelho MyEduzz). */
+  latestSaleCreatedAt: string | null;
+  latestPaidAt: string | null;
+  latestCreditedAt: string | null;
+  latestDueAt: string | null;
+};
+
+function compareIsoDesc(a: string | null, b: string | null): number {
+  const aTime = a ? new Date(a).getTime() : 0;
+  const bTime = b ? new Date(b).getTime() : 0;
+  return bTime - aTime;
+}
+
+export async function getStudentProfile(
+  id: string,
+): Promise<StudentProfile | null> {
+  const supabase = await createClient();
+  const student = await getStudent(id);
+  if (!student) return null;
+
+  const { data: enrollmentRows, error: enrollmentError } = await supabase
+    .from("enrollments")
+    .select(
+      "id, status, enrolled_at, expires_at, course:courses(id, name)",
+    )
+    .eq("student_id", id)
+    .order("enrolled_at", { ascending: false });
+
+  if (enrollmentError) {
+    throw new Error(enrollmentError.message);
+  }
+
+  const enrollments = (enrollmentRows ?? []) as StudentEnrollmentSummary[];
+
+  const paymentSelectWithDates =
+    "id, eduzz_sale_id, status, amount_cents, currency, paid_at, sale_created_at, credit_at, due_at, created_at, course_id";
+  const paymentSelectLegacy =
+    "id, eduzz_sale_id, status, amount_cents, currency, paid_at, created_at, course_id";
+
+  let paymentRows: Array<{
+    id: string;
+    eduzz_sale_id: string;
+    status: string;
+    amount_cents: number;
+    currency: string;
+    paid_at: string | null;
+    sale_created_at?: string | null;
+    credit_at?: string | null;
+    due_at?: string | null;
+    created_at: string;
+    course_id: string | null;
+  }> | null = null;
+  let paymentError: { message: string } | null = null;
+
+  {
+    const first = await supabase
+      .from("eduzz_sales")
+      .select(paymentSelectWithDates)
+      .eq("student_id", id)
+      .order("paid_at", { ascending: false, nullsFirst: false });
+
+    if (
+      first.error &&
+      /sale_created_at|credit_at|due_at/i.test(first.error.message)
+    ) {
+      const fallback = await supabase
+        .from("eduzz_sales")
+        .select(paymentSelectLegacy)
+        .eq("student_id", id)
+        .order("paid_at", { ascending: false, nullsFirst: false });
+      paymentRows = fallback.data;
+      paymentError = fallback.error;
+    } else {
+      paymentRows = first.data;
+      paymentError = first.error;
+    }
+  }
+
+  // Ledger restrito a owner/admin — demais papéis veem o perfil sem pagamentos.
+  const paymentsAvailable = !paymentError;
+  let payments: StudentPaymentHistoryItem[] = [];
+
+  if (paymentsAvailable) {
+    const courseIds = [
+      ...new Set(
+        (paymentRows ?? [])
+          .map((row) => row.course_id)
+          .filter((value): value is string => Boolean(value)),
+      ),
+    ];
+
+    const courseNameById = new Map<string, string>();
+    if (courseIds.length > 0) {
+      const { data: courseRows } = await supabase
+        .from("courses")
+        .select("id, name")
+        .in("id", courseIds);
+      for (const course of courseRows ?? []) {
+        courseNameById.set(course.id, course.name);
+      }
+    }
+
+    // Sem enrich síncrono na Eduzz — bloqueava a página (~2s por fatura).
+    payments = (paymentRows ?? [])
+      .map((row) => ({
+        id: row.id,
+        eduzz_sale_id: row.eduzz_sale_id,
+        status: row.status,
+        amount_cents: row.amount_cents,
+        currency: row.currency,
+        paid_at: row.paid_at,
+        sale_created_at: row.sale_created_at ?? row.created_at,
+        credit_at: row.credit_at ?? null,
+        due_at: row.due_at ?? null,
+        course: row.course_id
+          ? {
+              id: row.course_id,
+              name: courseNameById.get(row.course_id) ?? "Curso",
+            }
+          : null,
+      }))
+      .sort((a, b) => compareIsoDesc(a.paid_at, b.paid_at));
+  }
+
+  const latestPaid = payments.find(
+    (row) => row.status === "paid" && row.paid_at,
+  ) ?? payments.find((row) => row.paid_at) ?? null;
+
+  return {
+    student,
+    enrollments,
+    payments,
+    paymentsAvailable,
+    latestSaleCreatedAt: latestPaid?.sale_created_at ?? null,
+    latestPaidAt: latestPaid?.paid_at ?? null,
+    latestCreditedAt: latestPaid?.credit_at ?? null,
+    latestDueAt: latestPaid?.due_at ?? null,
+  };
+}
+
 /** Alunos com ao menos uma matrícula ativa (fonte de verdade operacional). */
 export async function countActiveStudents(): Promise<number> {
   const supabase = await createClient();

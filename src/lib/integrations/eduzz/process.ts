@@ -157,6 +157,8 @@ async function applyEduzzEvent(
     email: event.buyerEmail,
     fullName: event.buyerName,
     phone: event.buyerPhone,
+    document: event.buyerDocument,
+    address: event.buyerAddress,
   });
 
   const enrollmentIds: string[] = [];
@@ -187,6 +189,9 @@ async function applyEduzzEvent(
         amountCents: event.amountCents,
         currency: event.currency,
         paidAt: event.occurredAt,
+        saleCreatedAt: event.saleCreatedAt,
+        creditAt: event.creditAt,
+        dueAt: event.dueAt,
         origin: {
           utmSource: event.utmSource,
           utmMedium: event.utmMedium,

@@ -42,10 +42,13 @@ function NavigationLoadingInner() {
         return;
       }
 
-      const anchor = (event.target as HTMLElement | null)?.closest("a");
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest("a[href], [data-slot=button][href]");
       if (!anchor) return;
-      if (anchor.target && anchor.target !== "_self") return;
-      if (anchor.hasAttribute("download")) return;
+      if (anchor instanceof HTMLAnchorElement) {
+        if (anchor.target && anchor.target !== "_self") return;
+        if (anchor.hasAttribute("download")) return;
+      }
 
       const href = anchor.getAttribute("href");
       if (!href || href.startsWith("#")) return;

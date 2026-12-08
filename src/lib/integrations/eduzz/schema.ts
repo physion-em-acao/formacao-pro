@@ -17,6 +17,20 @@ const moneySchema = z
   .optional()
   .nullable();
 
+export const eduzzBuyerAddressSchema = z
+  .object({
+    zipCode: nullableString.optional(),
+    street: nullableString.optional(),
+    number: nullableString.optional(),
+    complement: nullableString.optional(),
+    neighborhood: nullableString.optional(),
+    city: nullableString.optional(),
+    state: nullableString.optional(),
+  })
+  .passthrough()
+  .optional()
+  .nullable();
+
 export const eduzzBuyerSchema = z
   .object({
     id: nullableString.optional(),
@@ -26,6 +40,7 @@ export const eduzzBuyerSchema = z
     phone: nullableString.optional(),
     phone2: nullableString.optional(),
     cellphone: nullableString.optional(),
+    address: eduzzBuyerAddressSchema,
   })
   .passthrough();
 
