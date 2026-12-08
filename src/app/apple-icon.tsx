@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
+/** Favicon Apple alinhado ao bolt dourado da Formação PRO. */
 export default function AppleIcon() {
   return new ImageResponse(
     (
@@ -15,7 +16,7 @@ export default function AppleIcon() {
           justifyContent: "center",
           background: "#0A0A0C",
           borderRadius: 40,
-          border: "4px solid #222225",
+          border: "4px solid rgba(201, 154, 32, 0.35)",
         }}
       >
         <svg

@@ -365,4 +365,14 @@
     }
   }
 
+  .brand-loader-border {
+    animation: brand-loader-dash 1.15s linear infinite;
+  }
+
+  @keyframes brand-loader-dash {
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
+
 }

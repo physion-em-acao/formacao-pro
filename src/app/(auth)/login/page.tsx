@@ -11,8 +11,8 @@ import { getSupabasePublicConfig } from "@/lib/env/public";
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthShell
-      title="Entrar"
-      description="Use o e-mail e a senha da sua conta administrativa."
+      title="Entrar no painel"
+      description="Acesse com o e-mail convidado pela equipe Physio em Ação."
       brandHeadline={AUTH_BRAND.headline}
       brandSupport={AUTH_BRAND.support}
     >

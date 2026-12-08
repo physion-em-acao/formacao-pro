@@ -96,13 +96,33 @@ function AuthBrandIdentity({
             "auth-fade-up auth-fade-up-delay leading-relaxed text-muted-foreground",
             compact
               ? "mt-2 max-w-[20rem] text-sm"
-              : "mt-3 max-w-[22rem] text-sm",
+              : "mt-3 max-w-[24rem] text-sm",
           )}
         >
           {support}
         </p>
       ) : null}
     </div>
+  );
+}
+
+function AuthBrandPillars() {
+  return (
+    <ul className="auth-fade-up mt-10 grid w-full max-w-md gap-3 text-left">
+      {AUTH_BRAND.pillars.map((pillar, index) => (
+        <li
+          key={pillar.title}
+          className="rounded-2xl border border-border-subtle/80 bg-surface/40 px-4 py-3.5"
+        >
+          <p className="text-[0.6875rem] font-semibold tracking-[0.14em] text-primary uppercase">
+            {String(index + 1).padStart(2, "0")} · {pillar.title}
+          </p>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+            {pillar.description}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -133,12 +153,23 @@ export function AuthShell({
               headline={brandHeadline}
               support={brandSupport}
             />
+            <AuthBrandPillars />
           </div>
         </div>
 
-        <p className="relative px-12 pb-10 text-center text-[0.7rem] tracking-[0.16em] text-foreground-tertiary uppercase xl:px-16">
-          {AUTH_BRAND.footer}
-        </p>
+        <div className="relative space-y-3 px-12 pb-10 text-center xl:px-16">
+          <a
+            href={AUTH_BRAND.siteUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex text-xs font-medium text-primary transition-colors hover:text-primary-hover"
+          >
+            Conhecer a Formação PRO
+          </a>
+          <p className="text-[0.7rem] tracking-[0.16em] text-foreground-tertiary uppercase">
+            {AUTH_BRAND.footer}
+          </p>
+        </div>
       </section>
 
       <section className="relative z-10 flex flex-1 items-start justify-center px-6 py-8 sm:px-10 sm:py-12 lg:items-center lg:px-12 xl:px-16">
@@ -162,6 +193,16 @@ export function AuthShell({
             ) : null}
           </header>
           {children}
+          <p className="mt-8 text-center text-xs text-muted-foreground lg:hidden">
+            <a
+              href={AUTH_BRAND.siteUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-primary transition-colors hover:text-primary-hover"
+            >
+              Conhecer a Formação PRO
+            </a>
+          </p>
         </div>
       </section>
     </main>
