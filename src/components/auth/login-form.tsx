@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useId, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 
 import { PasswordField } from "@/components/auth/password-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -28,17 +28,19 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
     register,
     handleSubmit,
     setError,
-    setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "", rememberMe: false, next },
+    defaultValues: { email: "", password: "", rememberMe: true, next },
   });
 
   const onSubmit = handleSubmit((values) => {
     startTransition(async () => {
-      const result = await signIn(values);
+      const result = await signIn({
+        ...values,
+        rememberMe: Boolean(values.rememberMe),
+      });
       if (result?.error) {
         setError("root", { message: result.error });
       }
@@ -46,7 +48,6 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
   });
 
   const { ref: passwordRef, ...passwordRegister } = register("password");
-  const rememberMe = watch("rememberMe");
 
   return (
     <form
@@ -103,20 +104,25 @@ export function LoginForm({ next, disabled = false }: LoginFormProps) {
         {...passwordRegister}
       />
 
-      <label
-        htmlFor={rememberId}
-        className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground"
-      >
-        <Checkbox
-          id={rememberId}
-          checked={rememberMe}
-          disabled={disabled}
-          onCheckedChange={(checked) =>
-            setValue("rememberMe", checked === true, { shouldDirty: true })
-          }
-        />
-        Me manter conectado
-      </label>
+      <Controller
+        name="rememberMe"
+        control={control}
+        render={({ field }) => (
+          <label
+            htmlFor={rememberId}
+            className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground"
+          >
+            <Checkbox
+              id={rememberId}
+              checked={field.value}
+              disabled={disabled}
+              onCheckedChange={(checked) => field.onChange(checked === true)}
+              onBlur={field.onBlur}
+            />
+            Me manter conectado
+          </label>
+        )}
+      />
 
       <Button
         type="submit"

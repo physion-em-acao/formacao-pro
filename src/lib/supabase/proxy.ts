@@ -5,6 +5,8 @@ import {
   applyPersistCookieOptions,
   isPersistSessionValue,
   PERSIST_SESSION_COOKIE,
+  PERSIST_SESSION_MAX_AGE,
+  persistPreferenceCookieOptions,
 } from "@/lib/auth/session-persist";
 import { getSupabasePublicConfig } from "@/lib/env/public";
 import type { Database } from "@/types/database";
@@ -24,6 +26,9 @@ export async function updateSession(request: NextRequest) {
   );
 
   const supabase = createServerClient<Database>(config.url, config.anonKey, {
+    cookieOptions: persist
+      ? { maxAge: PERSIST_SESSION_MAX_AGE, path: "/", sameSite: "lax" }
+      : { path: "/", sameSite: "lax" },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -42,6 +47,16 @@ export async function updateSession(request: NextRequest) {
             applyPersistCookieOptions(options, persist),
           );
         });
+
+        // Renova a preferência (janela deslizante) para não perder o flag
+        // antes dos cookies de auth.
+        if (persist) {
+          response.cookies.set(
+            PERSIST_SESSION_COOKIE,
+            "1",
+            persistPreferenceCookieOptions(true),
+          );
+        }
       },
     },
   });
@@ -57,8 +72,19 @@ export async function updateSession(request: NextRequest) {
     loginUrl.searchParams.set("next", pathname);
 
     const redirect = NextResponse.redirect(loginUrl);
-    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    response.cookies.getAll().forEach((cookie) => {
+      redirect.cookies.set(cookie);
+    });
     return redirect;
+  }
+
+  // Mesmo sem setAll (token ainda válido), mantém a preferência viva.
+  if (persist && data?.claims) {
+    response.cookies.set(
+      PERSIST_SESSION_COOKIE,
+      "1",
+      persistPreferenceCookieOptions(true),
+    );
   }
 
   return response;

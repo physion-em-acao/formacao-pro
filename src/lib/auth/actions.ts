@@ -44,11 +44,17 @@ export async function signIn(input: LoginInput): Promise<SignInResult> {
 
   const rememberMe = parsed.data.rememberMe;
   const cookieStore = await cookies();
-  cookieStore.set(
-    PERSIST_SESSION_COOKIE,
-    rememberMe ? "1" : "0",
-    persistPreferenceCookieOptions(rememberMe),
-  );
+
+  if (rememberMe) {
+    cookieStore.set(
+      PERSIST_SESSION_COOKIE,
+      "1",
+      persistPreferenceCookieOptions(true),
+    );
+  } else {
+    // Remove preferência anterior para o proxy não tratar como sessão longa.
+    cookieStore.delete(PERSIST_SESSION_COOKIE);
+  }
 
   const supabase = await createClient({ persistSession: rememberMe });
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -59,6 +65,15 @@ export async function signIn(input: LoginInput): Promise<SignInResult> {
   if (error || !data.user) {
     cookieStore.delete(PERSIST_SESSION_COOKIE);
     return { error: "E-mail ou senha inválidos." };
+  }
+
+  // Garante a preferência no response mesmo se o set pré-login for sobrescrito.
+  if (rememberMe) {
+    cookieStore.set(
+      PERSIST_SESSION_COOKIE,
+      "1",
+      persistPreferenceCookieOptions(true),
+    );
   }
 
   await recordAudit(supabase, {

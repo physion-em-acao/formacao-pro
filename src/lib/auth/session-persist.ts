@@ -19,16 +19,25 @@ export function isPersistSessionValue(value: string | undefined): boolean {
   return value === "1";
 }
 
+function shouldUseSecureCookies(): boolean {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+}
+
 export function applyPersistCookieOptions(
   options: AuthCookieOptions | undefined,
   persist: boolean,
 ): AuthCookieOptions {
+  const secure = shouldUseSecureCookies() ? true : options?.secure;
+
   if (persist) {
     return {
       ...options,
       path: options?.path ?? "/",
       sameSite: options?.sameSite ?? "lax",
+      secure,
       maxAge: PERSIST_SESSION_MAX_AGE,
+      // Evita Expires curto do SDK prevalecer em clientes antigos.
+      expires: undefined,
     };
   }
 
@@ -37,16 +46,18 @@ export function applyPersistCookieOptions(
     ...rest,
     path: rest.path ?? "/",
     sameSite: rest.sameSite ?? "lax",
+    secure,
   };
 }
 
-export function persistPreferenceCookieOptions(persist: boolean): AuthCookieOptions {
+export function persistPreferenceCookieOptions(
+  persist: boolean,
+): AuthCookieOptions {
   return applyPersistCookieOptions(
     {
       path: "/",
       sameSite: "lax",
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
     },
     persist,
   );

@@ -7,6 +7,7 @@ import {
   applyPersistCookieOptions,
   isPersistSessionValue,
   PERSIST_SESSION_COOKIE,
+  PERSIST_SESSION_MAX_AGE,
 } from "@/lib/auth/session-persist";
 import { requireSupabasePublicConfig } from "@/lib/env/public";
 import type { Database } from "@/types/database";
@@ -19,6 +20,13 @@ export async function createClient(options?: { persistSession?: boolean }) {
     isPersistSessionValue(cookieStore.get(PERSIST_SESSION_COOKIE)?.value);
 
   return createServerClient<Database>(url, anonKey, {
+    cookieOptions: persist
+      ? {
+          maxAge: PERSIST_SESSION_MAX_AGE,
+          path: "/",
+          sameSite: "lax",
+        }
+      : { path: "/", sameSite: "lax" },
     cookies: {
       getAll() {
         return cookieStore.getAll();
