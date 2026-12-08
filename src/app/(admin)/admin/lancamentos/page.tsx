@@ -8,6 +8,7 @@ import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
+  ListMobileList,
 } from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { ListDetailButton } from "@/components/admin/list-row-actions";
@@ -143,7 +144,7 @@ async function MonthlyReleasesContent({
               action={emptyAction}
             />
           ) : (
-            <div className="divide-y divide-border-subtle">
+            <ListMobileList>
               {result.items.map((release) => (
                 <ListMobileCard
                   key={release.id}
@@ -162,7 +163,7 @@ async function MonthlyReleasesContent({
                   }
                 />
               ))}
-            </div>
+            </ListMobileList>
           )}
         </div>
 

@@ -8,6 +8,7 @@ import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
+  ListMobileList,
 } from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { ListDetailButton } from "@/components/admin/list-row-actions";
@@ -115,7 +116,7 @@ async function CoursesContent({
               action={emptyAction}
             />
           ) : (
-            <div className="divide-y divide-border-subtle">
+            <ListMobileList>
               {result.items.map((course) => (
                 <ListMobileCard
                   key={course.id}
@@ -134,7 +135,7 @@ async function CoursesContent({
                   }
                 />
               ))}
-            </div>
+            </ListMobileList>
           )}
         </div>
 

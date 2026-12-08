@@ -8,6 +8,20 @@ import {
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
+interface ListMobileListProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+/** Lista espaçada de cards — evita o visual de tabela com divisórias. */
+export function ListMobileList({ children, className }: ListMobileListProps) {
+  return (
+    <div className={cn("flex flex-col gap-2.5 p-3 sm:p-4", className)}>
+      {children}
+    </div>
+  );
+}
+
 interface ListMobileCardProps {
   title: string;
   subtitle?: string;
@@ -29,31 +43,46 @@ export function ListMobileCard({
 }: ListMobileCardProps) {
   return (
     <article
-      className={cn("border-b border-border-subtle last:border-b-0", className)}
+      className={cn(
+        "rounded-2xl border border-border-subtle/70 bg-surface-elevated/50 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]",
+        "transition-[background-color,border-color,transform] duration-200",
+        "hover:border-border-subtle hover:bg-surface-hover/35",
+        "active:scale-[0.992] active:bg-surface-hover/50",
+        className,
+      )}
     >
       <Link
         href={href}
-        className="flex min-h-14 items-center gap-3 px-3 py-3.5 transition-colors hover:bg-surface-hover/40 active:bg-surface-hover/60 sm:px-4"
+        aria-label={`${actionLabel}: ${title}`}
+        className="flex min-h-14 items-start gap-3 px-3.5 py-3.5"
         {...(external ? { target: "_blank", rel: "noreferrer" } : undefined)}
       >
-        <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="truncate text-sm font-medium text-foreground">
-            {title}
-          </h3>
-          {subtitle ? (
-            <p className="break-all text-sm text-muted-foreground">{subtitle}</p>
-          ) : null}
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="space-y-0.5">
+            <h3 className="truncate text-[0.9375rem] font-medium leading-snug tracking-tight text-foreground">
+              {title}
+            </h3>
+            {subtitle ? (
+              <p className="truncate text-sm leading-snug text-muted-foreground">
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
           {meta ? (
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">{meta}</div>
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {meta}
+            </div>
           ) : null}
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary">
-          {actionLabel}
+
+        <span
+          className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
+          aria-hidden
+        >
           <ChevronRight
             size={ICON_SIZE.sm}
             strokeWidth={ICON_STROKE}
             absoluteStrokeWidth
-            aria-hidden
           />
         </span>
       </Link>
@@ -75,12 +104,14 @@ export function ListMobileEmpty({
   action,
 }: ListMobileEmptyProps) {
   return (
-    <ListEmptyState
-      title={title}
-      message={message}
-      icon={icon}
-      action={action}
-      compact
-    />
+    <div className="p-3 sm:p-4">
+      <ListEmptyState
+        title={title}
+        message={message}
+        icon={icon}
+        action={action}
+        compact
+      />
+    </div>
   );
 }

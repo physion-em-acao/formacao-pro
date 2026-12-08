@@ -7,6 +7,7 @@ import { ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
+  ListMobileList,
 } from "@/components/admin/list-mobile-card";
 import { PageHeader } from "@/components/admin/page-header";
 import { ReleaseForm } from "@/components/releases/release-form";
@@ -78,13 +79,16 @@ async function ReleaseDetailContent({
                 }}
               />
             ) : (
-              <div className="divide-y divide-border-subtle">
+              <ListMobileList>
                 {communications.map((item) => (
-                  <article key={item.id} className="space-y-2 px-3 py-3.5">
-                    <h4 className="text-sm font-medium text-foreground">
+                  <article
+                    key={item.id}
+                    className="space-y-1.5 rounded-2xl border border-border-subtle/70 bg-surface-elevated/50 px-3.5 py-3.5"
+                  >
+                    <h4 className="text-[0.9375rem] font-medium tracking-tight text-foreground">
                       {COMMUNICATION_TYPE_LABELS[item.communication_type]}
                     </h4>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="secondary">
                         {COMMUNICATION_STATUS_LABELS[item.status]}
                       </Badge>
@@ -96,7 +100,7 @@ async function ReleaseDetailContent({
                     </div>
                   </article>
                 ))}
-              </div>
+              </ListMobileList>
             )}
           </div>
 
@@ -163,7 +167,7 @@ async function ReleaseDetailContent({
           <>
             <div className="md:hidden">
               <DataPanel>
-                <div className="divide-y divide-border-subtle">
+                <ListMobileList>
                   {contents.map((content) => (
                     <ListMobileCard
                       key={content.id}
@@ -174,7 +178,7 @@ async function ReleaseDetailContent({
                       external
                     />
                   ))}
-                </div>
+                </ListMobileList>
               </DataPanel>
             </div>
             <ul className="hidden space-y-2 text-sm md:block">
