@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AUTH_BRAND } from "@/components/auth/auth-brand";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
 interface AuthShellProps {
@@ -24,7 +25,7 @@ function AuthBrandMark({ compact = false }: { compact?: boolean }) {
       <span
         aria-hidden
         className={cn(
-          "relative z-10 flex items-center justify-center border border-border-gold/35 bg-[#0a0a0c] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_40px_rgba(0,0,0,0.45)]",
+          "relative z-10 flex items-center justify-center border border-border-gold/35 bg-mark shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_40px_rgba(0,0,0,0.45)]",
           compact
             ? "size-14 rounded-md"
             : "size-[4.75rem] rounded-md xl:size-[5.5rem]",
@@ -193,6 +194,9 @@ export function AuthShell({
             ) : null}
           </header>
           {children}
+          <div className="mt-6">
+            <ThemeToggle className="w-full" />
+          </div>
           <p className="mt-8 text-center text-xs text-muted-foreground lg:hidden">
             <a
               href={AUTH_BRAND.siteUrl}

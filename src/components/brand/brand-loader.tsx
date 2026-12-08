@@ -36,7 +36,7 @@ export function BrandLoader({
       <div
         aria-hidden
         className={cn(
-          "relative inline-flex items-center justify-center rounded-md bg-[#0a0a0c] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_rgba(0,0,0,0.35)]",
+          "relative inline-flex items-center justify-center rounded-md bg-mark shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_rgba(0,0,0,0.35)]",
           MARK[size],
         )}
       >

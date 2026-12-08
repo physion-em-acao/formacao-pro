@@ -4,6 +4,7 @@ import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { FormacaoProLogo } from "@/components/brand/formacao-pro-logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth/actions";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
@@ -115,23 +116,30 @@ export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
         <SidebarNav allowedHrefs={allowedHrefs} collapsed={compact} />
       </div>
 
-      <form action={signOut} className="mt-auto px-0.5 pt-4 pb-1">
-        <Button
-          type="submit"
-          variant="ghost"
-          title="Sair"
-          aria-label="Sair"
-          className={cn(
-            "h-auto w-full rounded-2xl font-normal text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-            compact
-              ? "justify-center px-0 py-3"
-              : "justify-start gap-3 px-3.5 py-3 text-[0.9375rem]",
-          )}
-        >
-          <LogOut size={ICON_SIZE.lg} strokeWidth={ICON_STROKE} absoluteStrokeWidth />
-          {!compact ? <span>Sair</span> : null}
-        </Button>
-      </form>
+      <div className="mt-auto space-y-3 px-0.5 pt-4 pb-1">
+        <ThemeToggle compact={compact} className={cn(!compact && "w-full")} />
+        <form action={signOut}>
+          <Button
+            type="submit"
+            variant="ghost"
+            title="Sair"
+            aria-label="Sair"
+            className={cn(
+              "h-auto w-full rounded-2xl font-normal text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+              compact
+                ? "justify-center px-0 py-3"
+                : "justify-start gap-3 px-3.5 py-3 text-[0.9375rem]",
+            )}
+          >
+            <LogOut
+              size={ICON_SIZE.lg}
+              strokeWidth={ICON_STROKE}
+              absoluteStrokeWidth
+            />
+            {!compact ? <span>Sair</span> : null}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

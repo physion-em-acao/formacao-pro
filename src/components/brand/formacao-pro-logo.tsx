@@ -14,7 +14,7 @@ function BoltMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-md border border-border-gold/35 bg-[#0a0a0c] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_rgba(0,0,0,0.35)]",
+        "inline-flex shrink-0 items-center justify-center rounded-md border border-border-gold/35 bg-mark shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_rgba(0,0,0,0.35)]",
         className,
       )}
     >

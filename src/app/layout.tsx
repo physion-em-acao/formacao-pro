@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 
 import { NavigationLoading } from "@/components/brand/navigation-loading";
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 import "./globals.css";
 
@@ -29,15 +32,23 @@ export const metadata: Metadata = {
   },
 };
 
+const themeBootScript = `(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var t=localStorage.getItem(k)||"system";var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
-        {children}
-        <NavigationLoading />
+        <Script id="fp-theme-boot" strategy="beforeInteractive">
+          {themeBootScript}
+        </Script>
+        <ThemeProvider>
+          {children}
+          <NavigationLoading />
+        </ThemeProvider>
       </body>
     </html>
   );
