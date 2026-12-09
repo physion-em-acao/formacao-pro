@@ -5,7 +5,7 @@ import { useCallback, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 const BASE_STYLE =
-  "<style>html,body{margin:0;padding:16px;font-family:system-ui,sans-serif;color:#111;background:#fff;}img{max-width:100%;height:auto;}</style>";
+  "<style>html,body{margin:0;font-family:system-ui,sans-serif;color:#111;background:#fff;}body{padding:16px;}img{max-width:100%;height:auto;}</style>";
 
 /**
  * Prévia isolada de HTML de e-mail. O sandbox sem `allow-scripts` bloqueia
@@ -24,9 +24,11 @@ export function HtmlPreview({
   const ref = useRef<HTMLIFrameElement>(null);
 
   const fitHeight = useCallback(() => {
-    const doc = ref.current?.contentDocument;
-    if (ref.current && doc?.body) {
-      ref.current.style.height = `${doc.documentElement.scrollHeight}px`;
+    const frame = ref.current;
+    const doc = frame?.contentDocument;
+    if (frame && doc?.body) {
+      const border = frame.offsetHeight - frame.clientHeight;
+      frame.style.height = `${doc.documentElement.scrollHeight + border}px`;
     }
   }, []);
 
