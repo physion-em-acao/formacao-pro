@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { PushNotificationsCard } from "@/components/push/push-notifications-card";
 import { RulesForm } from "@/components/releases/rules-form";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { OwnProfileForm } from "@/components/users/own-profile-form";
 import { Badge } from "@/components/ui/badge";
 import { can } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/session";
@@ -14,6 +15,7 @@ import {
 import { getVapidConfig } from "@/lib/push/config";
 import { canReceiveSalePush } from "@/lib/push/roles";
 import { listCommunicationRules } from "@/lib/releases/queries";
+import { getUser } from "@/lib/users/queries";
 
 const STATE_BADGE: Record<
   IntegrationState,
@@ -38,7 +40,10 @@ export default function SettingsPage() {
 async function SettingsContent() {
   const session = await requireAdmin();
   const canManageSettings = can(session.role, "settings:manage");
-  const rules = canManageSettings ? await listCommunicationRules() : [];
+  const [profile, rules] = await Promise.all([
+    getUser(session.userId),
+    canManageSettings ? listCommunicationRules() : [],
+  ]);
   const showIntegrations = can(session.role, "integrations:manage");
   const statuses = showIntegrations ? getIntegrationStatuses() : [];
   const showSalePush = canReceiveSalePush(session.role);
@@ -48,17 +53,28 @@ async function SettingsContent() {
     <>
       <PageHeader
         title="Configurações"
-        description="Aparência, comunicações, integrações e preferências gerais do painel."
+        description="Seu perfil, aparência e preferências gerais do painel."
       />
 
-      <DataPanel
-        title="Aparência"
-        description="Tema da interface neste aparelho. “Sistema” acompanha o celular ou computador."
-      >
-        <div className="p-4 lg:p-5">
-          <ThemeToggle className="w-full sm:max-w-md" />
-        </div>
-      </DataPanel>
+      {profile ? (
+        <DataPanel
+          title="Meu perfil"
+          description="Seus dados de acesso. Campos bloqueados são gerenciados pela administração."
+        >
+          <OwnProfileForm profile={profile} />
+        </DataPanel>
+      ) : null}
+
+      <section className={profile ? "mt-6" : undefined}>
+        <DataPanel
+          title="Aparência"
+          description="Tema da interface neste aparelho. “Sistema” acompanha o celular ou computador."
+        >
+          <div className="p-4 lg:p-5">
+            <ThemeToggle className="w-full sm:max-w-md" />
+          </div>
+        </DataPanel>
+      </section>
 
       {canManageSettings ? (
         <section className="mt-6">

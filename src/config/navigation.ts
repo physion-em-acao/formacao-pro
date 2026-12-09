@@ -117,7 +117,7 @@ export const adminNavItems: readonly AdminNavItem[] = [
   {
     href: "/admin/configuracoes",
     label: "Configurações",
-    description: "Aparência, comunicações, integrações e preferências gerais.",
+    description: "Seu perfil, aparência e preferências gerais.",
     permission: "records:view",
     icon: Settings,
     stage: 4,

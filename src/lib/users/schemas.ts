@@ -18,8 +18,12 @@ export const updateUserSchema = z.object({
   is_active: z.boolean(),
 });
 
+/** Autoedição: o próprio usuário só altera o nome. */
+export const updateOwnProfileSchema = updateUserSchema.pick({ full_name: true });
+
 export type InviteUserInput = z.infer<typeof inviteUserSchema>;
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+export type UpdateOwnProfileInput = z.infer<typeof updateOwnProfileSchema>;
 
 export function rolesAssignableBy(actorRole: AppRole): AppRole[] {
   if (actorRole === "owner") {
