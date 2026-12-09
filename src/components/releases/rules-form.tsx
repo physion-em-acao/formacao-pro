@@ -1,13 +1,23 @@
 "use client";
 
-import { useTransition } from "react";
+import { BellRing, CalendarClock, Megaphone, Radio, Video } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useState, useTransition } from "react";
 
+import { ToggleCard } from "@/components/admin/form/form-controls";
+import { Field, FormSection } from "@/components/admin/form/form-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { updateCommunicationRule } from "@/lib/releases/actions";
 import type { CommunicationRule } from "@/lib/releases/queries";
 import { COMMUNICATION_TYPE_LABELS } from "@/lib/releases/schemas";
+
+const TYPE_ICONS: Record<CommunicationRule["communication_type"], LucideIcon> = {
+  theme_announcement: Megaphone,
+  syllabus_announcement: CalendarClock,
+  live_invitation: Radio,
+  recording_available: Video,
+};
 
 interface RulesFormProps {
   rules: CommunicationRule[];
@@ -19,60 +29,79 @@ export function RulesForm({ rules }: RulesFormProps) {
   return (
     <div className="grid w-full gap-3 md:grid-cols-2 xl:grid-cols-3">
       {rules.map((rule) => (
-        <form
+        <RuleCard
           key={rule.id}
-          className="flex h-full flex-col gap-3 rounded-xl border border-border-subtle bg-bg-secondary/50 p-4"
-          action={(formData) => {
+          rule={rule}
+          pending={pending}
+          onSave={(input) => {
             startTransition(async () => {
-              await updateCommunicationRule({
-                id: rule.id,
-                enabled: formData.get("enabled") === "on",
-                days_before_live:
-                  rule.communication_type === "recording_available"
-                    ? null
-                    : Number(formData.get("days_before_live")),
-              });
+              await updateCommunicationRule({ id: rule.id, ...input });
             });
           }}
-        >
-          <p className="font-medium text-foreground">
-            {COMMUNICATION_TYPE_LABELS[rule.communication_type]}
-          </p>
-          {rule.communication_type === "recording_available" ? (
-            <p className="flex-1 text-sm text-muted-foreground">
-              Disparada pela publicação da gravação, não por antecedência.
-            </p>
-          ) : (
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor={`days-${rule.id}`}>Dias antes da live</Label>
-              <Input
-                id={`days-${rule.id}`}
-                name="days_before_live"
-                type="number"
-                min={0}
-                defaultValue={rule.days_before_live ?? 0}
-                className="h-11 text-base sm:h-10 sm:text-sm"
-              />
-            </div>
-          )}
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-            <input
-              type="checkbox"
-              name="enabled"
-              defaultChecked={rule.enabled}
-              className="size-5 shrink-0 rounded border border-input accent-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:size-4"
-            />
-            Regra ativa
-          </label>
-          <Button
-            type="submit"
-            className="mt-auto h-11 w-full sm:ml-auto sm:h-10 sm:w-auto"
-            disabled={pending}
-          >
-            {pending ? "Salvando alterações..." : "Salvar alterações"}
-          </Button>
-        </form>
+        />
       ))}
     </div>
+  );
+}
+
+function RuleCard({
+  rule,
+  pending,
+  onSave,
+}: {
+  rule: CommunicationRule;
+  pending: boolean;
+  onSave: (input: { enabled: boolean; days_before_live: number | null }) => void;
+}) {
+  const [enabled, setEnabled] = useState(rule.enabled);
+  const isRecording = rule.communication_type === "recording_available";
+  const daysId = `days-${rule.id}`;
+
+  return (
+    <form
+      className="h-full [&>section]:h-full"
+      action={(formData) =>
+        onSave({
+          enabled,
+          days_before_live: isRecording ? null : Number(formData.get("days_before_live")),
+        })
+      }
+    >
+      <FormSection
+        icon={TYPE_ICONS[rule.communication_type]}
+        title={COMMUNICATION_TYPE_LABELS[rule.communication_type]}
+        description={
+          isRecording
+            ? "Disparada pela publicação da gravação, não por antecedência."
+            : "Enviada com antecedência em relação à live."
+        }
+      >
+        {isRecording ? null : (
+          <Field id={daysId} label="Dias antes da live">
+            <Input
+              id={daysId}
+              name="days_before_live"
+              type="number"
+              min={0}
+              defaultValue={rule.days_before_live ?? 0}
+              className="h-11 text-base sm:h-10 sm:text-sm"
+            />
+          </Field>
+        )}
+        <ToggleCard
+          icon={BellRing}
+          title="Regra ativa"
+          description="Indica se esta comunicação está habilitada."
+          checked={enabled}
+          onCheckedChange={setEnabled}
+          span={6}
+        />
+        <div className="col-span-6 flex justify-end">
+          <Button type="submit" className="h-11 w-full sm:h-10 sm:w-auto" disabled={pending}>
+            {pending ? "Salvando alterações..." : "Salvar alterações"}
+          </Button>
+        </div>
+      </FormSection>
+    </form>
   );
 }

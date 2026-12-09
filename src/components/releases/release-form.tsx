@@ -1,20 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CalendarDays, ListChecks, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { AdminSelectField } from "@/components/admin/admin-select-field";
-import { FormFooterActions } from "@/components/admin/form-footer-actions";
-import {
-  formFullWidthClassName,
-  formSurfaceClassName,
-} from "@/components/admin/form-styles";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Field, FormSection } from "@/components/admin/form/form-section";
+import { FormShell } from "@/components/admin/form/form-shell";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   createMonthlyRelease,
@@ -23,15 +18,19 @@ import {
 import type { MonthlyReleaseListItem } from "@/lib/releases/queries";
 import {
   monthlyReleaseFormSchema,
+  RELEASE_STATUS_LABELS,
   type MonthlyReleaseFormInput,
 } from "@/lib/releases/schemas";
-import { cn } from "@/lib/utils";
 
 interface ReleaseFormProps {
   release?: MonthlyReleaseListItem;
   courses: Array<{ id: string; name: string }>;
   backHref?: string;
 }
+
+const STATUS_OPTIONS = Object.entries(RELEASE_STATUS_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
 
 function toLocalInputValue(iso: string) {
   const date = new Date(iso);
@@ -61,6 +60,11 @@ export function ReleaseForm({
       recording_url: release?.recording_url ?? "",
     },
   });
+  const { errors, isDirty } = form.formState;
+  const { register } = form;
+  const courseId = useWatch({ control: form.control, name: "course_id" });
+  const status = useWatch({ control: form.control, name: "status" });
+  const isEdit = Boolean(release);
 
   const onSubmit = form.handleSubmit((values) => {
     startTransition(async () => {
@@ -79,94 +83,95 @@ export function ReleaseForm({
   });
 
   return (
-    <form onSubmit={onSubmit} className={formSurfaceClassName}>
-      {form.formState.errors.root ? (
-        <Alert variant="destructive" className={formFullWidthClassName}>
-          <AlertDescription>
-            {form.formState.errors.root.message}
-          </AlertDescription>
-        </Alert>
-      ) : null}
+    <FormShell
+      onSubmit={onSubmit}
+      backHref={backHref}
+      submitLabel={isEdit ? "Salvar lançamento" : "Criar lançamento"}
+      pending={pending}
+      isDirty={isDirty}
+      isEdit={isEdit}
+      rootError={errors.root?.message}
+      createHint="Preencha os dados do lançamento"
+    >
+      <FormSection
+        icon={Sparkles}
+        title="Lançamento"
+        description="Curso, tema e situação atual do lançamento."
+      >
+        <Field id="course_id" label="Curso" error={errors.course_id?.message} span={3}>
+          <AdminSelectField
+            id="course_id"
+            value={courseId}
+            onValueChange={(value) =>
+              form.setValue("course_id", value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            emptyLabel="Selecione"
+            options={courses.map((course) => ({
+              value: course.id,
+              label: course.name,
+            }))}
+          />
+        </Field>
+        <Field id="status" label="Status" error={errors.status?.message} span={3}>
+          <AdminSelectField
+            id="status"
+            value={status}
+            onValueChange={(value) =>
+              form.setValue("status", value as MonthlyReleaseFormInput["status"], {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            options={STATUS_OPTIONS}
+          />
+        </Field>
+        <Field id="title" label="Tema / título" error={errors.title?.message} span={4}>
+          <Input id="title" {...register("title")} />
+        </Field>
+        <Field id="professor" label="Professor" span={2}>
+          <Input id="professor" {...register("professor")} />
+        </Field>
+      </FormSection>
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Curso</Label>
-        <AdminSelectField
-          value={form.watch("course_id")}
-          onValueChange={(value) =>
-            form.setValue("course_id", value, {
-              shouldDirty: true,
-              shouldValidate: true,
-            })
-          }
-          emptyLabel="Selecione"
-          options={courses.map((course) => ({
-            value: course.id,
-            label: course.name,
-          }))}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Tema / título</Label>
-        <Input {...form.register("title")} />
-      </div>
-      <div className={cn("flex flex-col gap-1.5", formFullWidthClassName)}>
-        <Label>Descrição</Label>
-        <Textarea rows={3} {...form.register("description")} />
-      </div>
-      <div className={cn("flex flex-col gap-1.5", formFullWidthClassName)}>
-        <Label>Conteúdo programático</Label>
-        <Textarea rows={4} {...form.register("syllabus")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Professor</Label>
-        <Input {...form.register("professor")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Status</Label>
-        <AdminSelectField
-          value={form.watch("status")}
-          onValueChange={(value) =>
-            form.setValue("status", value as MonthlyReleaseFormInput["status"], {
-              shouldDirty: true,
-              shouldValidate: true,
-            })
-          }
-          options={[
-            { value: "planned", label: "Planejado" },
-            { value: "announced", label: "Anunciado" },
-            { value: "live_scheduled", label: "Live agendada" },
-            { value: "live_completed", label: "Live realizada" },
-            { value: "recording_pending", label: "Gravação pendente" },
-            { value: "published", label: "Publicado" },
-            { value: "canceled", label: "Cancelado" },
-          ]}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Data e horário da live</Label>
-        <Input type="datetime-local" {...form.register("live_at")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Fuso horário</Label>
-        <Input {...form.register("timezone")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Link da transmissão</Label>
-        <Input {...form.register("live_url")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>URL da gravação</Label>
-        <Input {...form.register("recording_url")} />
-      </div>
-      <FormFooterActions backHref={backHref}>
-        <Button type="submit" disabled={pending}>
-          {pending
-            ? "Salvando..."
-            : release
-              ? "Salvar lançamento"
-              : "Criar lançamento"}
-        </Button>
-      </FormFooterActions>
-    </form>
+      <FormSection
+        icon={ListChecks}
+        title="Conteúdo"
+        description="Apresentação do tema e o que será abordado."
+      >
+        <Field id="description" label="Descrição">
+          <Textarea id="description" rows={3} {...register("description")} />
+        </Field>
+        <Field id="syllabus" label="Conteúdo programático">
+          <Textarea id="syllabus" rows={4} {...register("syllabus")} />
+        </Field>
+      </FormSection>
+
+      <FormSection
+        icon={CalendarDays}
+        title="Live e gravação"
+        description="Agenda da transmissão e links de acesso."
+      >
+        <Field
+          id="live_at"
+          label="Data e horário da live"
+          error={errors.live_at?.message}
+          span={3}
+        >
+          <Input id="live_at" type="datetime-local" {...register("live_at")} />
+        </Field>
+        <Field id="timezone" label="Fuso horário" error={errors.timezone?.message} span={3}>
+          <Input id="timezone" {...register("timezone")} />
+        </Field>
+        <Field id="live_url" label="Link da transmissão" span={3}>
+          <Input id="live_url" {...register("live_url")} />
+        </Field>
+        <Field id="recording_url" label="URL da gravação" span={3}>
+          <Input id="recording_url" {...register("recording_url")} />
+        </Field>
+      </FormSection>
+    </FormShell>
   );
 }

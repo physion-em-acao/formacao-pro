@@ -1,32 +1,31 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FileText, Link2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { AdminSelectField } from "@/components/admin/admin-select-field";
-import { FormFooterActions } from "@/components/admin/form-footer-actions";
-import {
-  formFullWidthClassName,
-  formSurfaceClassName,
-} from "@/components/admin/form-styles";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Field, FormSection } from "@/components/admin/form/form-section";
+import { FormShell } from "@/components/admin/form/form-shell";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createReleaseContent } from "@/lib/releases/actions";
 import {
+  CONTENT_TYPE_LABELS,
   releaseContentFormSchema,
   type ReleaseContentFormInput,
 } from "@/lib/releases/schemas";
-import { cn } from "@/lib/utils";
 
 interface ContentCreateFormProps {
   releases: Array<{ id: string; title: string }>;
   backHref?: string;
 }
+
+const CONTENT_TYPE_OPTIONS = Object.entries(CONTENT_TYPE_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
 
 export function ContentCreateForm({
   releases,
@@ -45,6 +44,10 @@ export function ContentCreateForm({
       sort_order: 0,
     },
   });
+  const { errors, isDirty } = form.formState;
+  const { register } = form;
+  const releaseId = useWatch({ control: form.control, name: "monthly_release_id" });
+  const contentType = useWatch({ control: form.control, name: "content_type" });
 
   const onSubmit = form.handleSubmit((values) => {
     startTransition(async () => {
@@ -59,82 +62,92 @@ export function ContentCreateForm({
   });
 
   return (
-    <form onSubmit={onSubmit} className={formSurfaceClassName}>
-      {form.formState.errors.root ? (
-        <Alert variant="destructive" className={formFullWidthClassName}>
-          <AlertDescription>
-            {form.formState.errors.root.message}
-          </AlertDescription>
-        </Alert>
-      ) : null}
+    <FormShell
+      onSubmit={onSubmit}
+      backHref={backHref}
+      submitLabel="Criar conteúdo"
+      pending={pending}
+      isDirty={isDirty}
+      isEdit={false}
+      rootError={errors.root?.message}
+      createHint="Preencha os dados do conteúdo"
+      submitDisabled={releases.length === 0}
+    >
+      <FormSection
+        icon={FileText}
+        title="Dados do conteúdo"
+        description="Lançamento ao qual o conteúdo pertence e como ele aparece."
+      >
+        <Field
+          id="monthly_release_id"
+          label="Lançamento"
+          error={errors.monthly_release_id?.message}
+        >
+          <AdminSelectField
+            id="monthly_release_id"
+            value={releaseId}
+            onValueChange={(value) =>
+              form.setValue("monthly_release_id", value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            emptyLabel="Selecione"
+            options={releases.map((release) => ({
+              value: release.id,
+              label: release.title,
+            }))}
+          />
+        </Field>
+        <Field id="title" label="Título" error={errors.title?.message} span={4}>
+          <Input id="title" {...register("title")} />
+        </Field>
+        <Field
+          id="sort_order"
+          label="Ordem"
+          hint="Posição na lista de conteúdos."
+          error={errors.sort_order?.message}
+          span={2}
+        >
+          <Input
+            id="sort_order"
+            type="number"
+            {...register("sort_order", { valueAsNumber: true })}
+          />
+        </Field>
+        <Field id="description" label="Descrição">
+          <Textarea id="description" rows={3} {...register("description")} />
+        </Field>
+      </FormSection>
 
-      <div className={cn("flex flex-col gap-1.5", formFullWidthClassName)}>
-        <Label>Lançamento</Label>
-        <AdminSelectField
-          value={form.watch("monthly_release_id")}
-          onValueChange={(value) =>
-            form.setValue("monthly_release_id", value, {
-              shouldDirty: true,
-              shouldValidate: true,
-            })
-          }
-          emptyLabel="Selecione"
-          options={releases.map((release) => ({
-            value: release.id,
-            label: release.title,
-          }))}
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label>Título</Label>
-        <Input {...form.register("title")} />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label>Tipo</Label>
-        <AdminSelectField
-          value={form.watch("content_type")}
-          onValueChange={(value) =>
-            form.setValue(
-              "content_type",
-              value as ReleaseContentFormInput["content_type"],
-              { shouldDirty: true, shouldValidate: true },
-            )
-          }
-          options={[
-            { value: "video", label: "Vídeo" },
-            { value: "pdf", label: "PDF" },
-            { value: "material", label: "Material" },
-            { value: "link", label: "Link" },
-            { value: "other", label: "Outro" },
-          ]}
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label>Ordem</Label>
-        <Input
-          type="number"
-          {...form.register("sort_order", { valueAsNumber: true })}
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label>URL</Label>
-        <Input {...form.register("content_url")} />
-      </div>
-
-      <div className={cn("flex flex-col gap-1.5", formFullWidthClassName)}>
-        <Label>Descrição</Label>
-        <Textarea rows={3} {...form.register("description")} />
-      </div>
-
-      <FormFooterActions backHref={backHref}>
-        <Button type="submit" disabled={pending || releases.length === 0}>
-          {pending ? "Salvando..." : "Criar conteúdo"}
-        </Button>
-      </FormFooterActions>
-    </form>
+      <FormSection
+        icon={Link2}
+        title="Acesso"
+        description="Tipo do material e endereço onde ele está disponível."
+      >
+        <Field
+          id="content_type"
+          label="Tipo"
+          error={errors.content_type?.message}
+          span={2}
+        >
+          <AdminSelectField
+            id="content_type"
+            value={contentType}
+            onValueChange={(value) =>
+              form.setValue(
+                "content_type",
+                value as ReleaseContentFormInput["content_type"],
+                { shouldDirty: true, shouldValidate: true },
+              )
+            }
+            options={CONTENT_TYPE_OPTIONS}
+          />
+        </Field>
+        <Field id="content_url" label="URL" error={errors.content_url?.message} span={4}>
+          <Input id="content_url" {...register("content_url")} />
+        </Field>
+      </FormSection>
+    </FormShell>
   );
 }

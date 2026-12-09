@@ -1,19 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, FileCode, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
-import { FormFooterActions } from "@/components/admin/form-footer-actions";
-import { formSurfaceStackedClassName } from "@/components/admin/form-styles";
+import { ToggleCard } from "@/components/admin/form/form-controls";
+import { Field, FormSection } from "@/components/admin/form/form-section";
+import { FormShell } from "@/components/admin/form/form-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 import { updateTemplate } from "@/lib/campaigns/actions";
 import type { MessageTemplate } from "@/lib/campaigns/queries";
 import {
@@ -52,9 +50,12 @@ export function TemplateForm({ template }: TemplateFormProps) {
       is_active: template.is_active,
     },
   });
-
-  const subject = form.watch("subject");
-  const htmlBody = form.watch("html_body");
+  const { errors, isDirty } = form.formState;
+  const { register } = form;
+  const [subject, htmlBody, isActive] = useWatch({
+    control: form.control,
+    name: ["subject", "html_body", "is_active"],
+  });
   const previewSubject = renderTemplate(subject, PREVIEW_VARS);
   const previewBody = renderTemplate(htmlBody, PREVIEW_VARS);
 
@@ -71,48 +72,60 @@ export function TemplateForm({ template }: TemplateFormProps) {
   });
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
-      <form
+    <div className="grid items-start gap-8 lg:grid-cols-2">
+      <FormShell
         onSubmit={onSubmit}
-        className={cn(formSurfaceStackedClassName, "h-full")}
+        backHref="/admin/templates"
+        submitLabel="Salvar template"
+        pending={pending}
+        isDirty={isDirty}
+        isEdit
+        rootError={errors.root?.message}
+        className="mx-0 max-w-none"
       >
-        {form.formState.errors.root ? (
-          <Alert variant="destructive">
-            <AlertDescription>
-              {form.formState.errors.root.message}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        <div className="flex flex-col gap-1.5">
-          <Label>Nome</Label>
-          <Input {...form.register("name")} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label>Assunto</Label>
-          <Input {...form.register("subject")} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label>Corpo HTML</Label>
-          <Textarea rows={12} {...form.register("html_body")} />
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={form.watch("is_active")}
-            onCheckedChange={(checked) =>
-              form.setValue("is_active", checked === true)
-            }
-          />
-          Template ativo
-        </label>
-        <input type="hidden" {...form.register("communication_type")} />
-        <FormFooterActions backHref="/admin/templates">
-          <Button type="submit" disabled={pending}>
-            {pending ? "Salvando..." : "Salvar template"}
-          </Button>
-        </FormFooterActions>
-      </form>
+        <FormSection
+          icon={Mail}
+          title="Mensagem"
+          description="Nome do template e assunto do e-mail."
+        >
+          <Field id="name" label="Nome" error={errors.name?.message}>
+            <Input id="name" {...register("name")} />
+          </Field>
+          <Field id="subject" label="Assunto" error={errors.subject?.message}>
+            <Input id="subject" {...register("subject")} />
+          </Field>
+        </FormSection>
 
-      <Alert>
+        <FormSection
+          icon={FileCode}
+          title="Conteúdo"
+          description="Corpo do e-mail em HTML."
+        >
+          <Field id="html_body" label="Corpo HTML" error={errors.html_body?.message}>
+            <Textarea id="html_body" rows={12} {...register("html_body")} />
+          </Field>
+        </FormSection>
+
+        <FormSection
+          icon={Eye}
+          title="Disponibilidade"
+          description="Define se o template está ativo."
+        >
+          <ToggleCard
+            icon={Eye}
+            title="Template ativo"
+            description="Desmarque para manter o template cadastrado, porém inativo."
+            checked={isActive}
+            onCheckedChange={(checked) =>
+              form.setValue("is_active", checked, { shouldDirty: true })
+            }
+            span={6}
+          />
+        </FormSection>
+        <input type="hidden" {...register("communication_type")} />
+      </FormShell>
+
+      <Alert className="lg:sticky lg:top-4">
         <AlertTitle>Prévia (somente local)</AlertTitle>
         <AlertDescription>
           <p className="font-medium">{previewSubject}</p>

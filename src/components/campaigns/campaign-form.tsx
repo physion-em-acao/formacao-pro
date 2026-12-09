@@ -1,26 +1,20 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FileCode, Megaphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
-import { FormFooterActions } from "@/components/admin/form-footer-actions";
-import {
-  formFullWidthClassName,
-  formSurfaceClassName,
-} from "@/components/admin/form-styles";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Field, FormSection } from "@/components/admin/form/form-section";
+import { FormShell } from "@/components/admin/form/form-shell";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createLocalCampaign } from "@/lib/campaigns/actions";
 import {
   campaignFormSchema,
   type CampaignFormInput,
 } from "@/lib/campaigns/schemas";
-import { cn } from "@/lib/utils";
 
 interface CampaignFormProps {
   backHref?: string;
@@ -41,6 +35,8 @@ export function CampaignForm({
       release_communication_id: "",
     },
   });
+  const { errors, isDirty } = form.formState;
+  const { register } = form;
 
   const onSubmit = form.handleSubmit((values) => {
     startTransition(async () => {
@@ -55,35 +51,45 @@ export function CampaignForm({
   });
 
   return (
-    <form onSubmit={onSubmit} className={formSurfaceClassName}>
-      {form.formState.errors.root ? (
-        <Alert variant="destructive" className={formFullWidthClassName}>
-          <AlertDescription>
-            {form.formState.errors.root.message}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      <div className="flex flex-col gap-1.5">
-        <Label>Nome interno</Label>
-        <Input {...form.register("name")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Assunto</Label>
-        <Input {...form.register("subject")} />
-      </div>
-      <div className={cn("flex flex-col gap-1.5", formFullWidthClassName)}>
-        <Label>Tag de audiência (opcional)</Label>
-        <Input {...form.register("audience_tag")} />
-      </div>
-      <div className={cn("flex flex-col gap-1.5", formFullWidthClassName)}>
-        <Label>Corpo HTML</Label>
-        <Textarea rows={12} {...form.register("html_body")} />
-      </div>
-      <FormFooterActions backHref={backHref}>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Criando..." : "Criar campanha local"}
-        </Button>
-      </FormFooterActions>
-    </form>
+    <FormShell
+      onSubmit={onSubmit}
+      backHref={backHref}
+      submitLabel="Criar campanha local"
+      pending={pending}
+      isDirty={isDirty}
+      isEdit={false}
+      rootError={errors.root?.message}
+      createHint="Preencha os dados da campanha"
+    >
+      <FormSection
+        icon={Megaphone}
+        title="Identificação"
+        description="Nome interno, assunto e público da campanha."
+      >
+        <Field id="name" label="Nome interno" error={errors.name?.message} span={3}>
+          <Input id="name" {...register("name")} />
+        </Field>
+        <Field id="subject" label="Assunto" error={errors.subject?.message} span={3}>
+          <Input id="subject" {...register("subject")} />
+        </Field>
+        <Field
+          id="audience_tag"
+          label="Tag de audiência (opcional)"
+          error={errors.audience_tag?.message}
+        >
+          <Input id="audience_tag" {...register("audience_tag")} />
+        </Field>
+      </FormSection>
+
+      <FormSection
+        icon={FileCode}
+        title="Conteúdo"
+        description="Corpo do e-mail em HTML."
+      >
+        <Field id="html_body" label="Corpo HTML" error={errors.html_body?.message}>
+          <Textarea id="html_body" rows={12} {...register("html_body")} />
+        </Field>
+      </FormSection>
+    </FormShell>
   );
 }

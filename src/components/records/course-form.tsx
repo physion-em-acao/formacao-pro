@@ -1,20 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { BookOpen, Eye, Plug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
-import { FormFooterActions } from "@/components/admin/form-footer-actions";
-import {
-  formFullWidthClassName,
-  formSurfaceClassName,
-} from "@/components/admin/form-styles";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ToggleCard } from "@/components/admin/form/form-controls";
+import { Field, FormSection } from "@/components/admin/form/form-section";
+import { FormShell } from "@/components/admin/form/form-shell";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createCourse, updateCourse } from "@/lib/records/courses/actions";
 import type { Course } from "@/lib/records/courses/queries";
@@ -23,7 +18,6 @@ import {
   type CourseFormInput,
 } from "@/lib/records/courses/schemas";
 import { slugify } from "@/lib/records/shared-client";
-import { cn } from "@/lib/utils";
 
 interface CourseFormProps {
   course?: Course;
@@ -47,6 +41,10 @@ export function CourseForm({
       nutror_course_hash: course?.nutror_course_hash ?? "",
     },
   });
+  const { errors, isDirty } = form.formState;
+  const { register } = form;
+  const isActive = useWatch({ control: form.control, name: "is_active" });
+  const isEdit = Boolean(course);
 
   const onSubmit = form.handleSubmit((values) => {
     startTransition(async () => {
@@ -65,61 +63,75 @@ export function CourseForm({
   });
 
   return (
-    <form onSubmit={onSubmit} className={formSurfaceClassName}>
-      {form.formState.errors.root ? (
-        <Alert variant="destructive" className={formFullWidthClassName}>
-          <AlertDescription>
-            {form.formState.errors.root.message}
-          </AlertDescription>
-        </Alert>
-      ) : null}
+    <FormShell
+      onSubmit={onSubmit}
+      backHref={backHref}
+      submitLabel={isEdit ? "Salvar alterações" : "Criar curso"}
+      pending={pending}
+      isDirty={isDirty}
+      isEdit={isEdit}
+      rootError={errors.root?.message}
+      createHint="Preencha os dados do curso"
+    >
+      <FormSection
+        icon={BookOpen}
+        title="Dados do curso"
+        description="Como a formação aparece no painel."
+      >
+        <Field id="name" label="Nome" error={errors.name?.message} span={3}>
+          <Input
+            id="name"
+            {...register("name", {
+              onBlur: (event) => {
+                if (!form.getValues("slug")) {
+                  form.setValue("slug", slugify(event.target.value), { shouldDirty: true });
+                }
+              },
+            })}
+          />
+        </Field>
+        <Field
+          id="slug"
+          label="Slug"
+          hint="Gerado a partir do nome se ficar vazio."
+          error={errors.slug?.message}
+          span={3}
+        >
+          <Input id="slug" {...register("slug")} />
+        </Field>
+        <Field id="description" label="Descrição">
+          <Textarea id="description" rows={4} {...register("description")} />
+        </Field>
+      </FormSection>
 
-      <div className="flex flex-col gap-1.5">
-        <Label>Nome</Label>
-        <Input
-          {...form.register("name")}
-          onBlur={(event) => {
-            if (!form.getValues("slug")) {
-              form.setValue("slug", slugify(event.target.value));
-            }
-          }}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Slug</Label>
-        <Input {...form.register("slug")} />
-        {form.formState.errors.slug ? (
-          <p className="text-xs text-destructive">
-            {form.formState.errors.slug.message}
-          </p>
-        ) : null}
-      </div>
-      <div className={cn("flex flex-col gap-1.5", formFullWidthClassName)}>
-        <Label>Descrição</Label>
-        <Textarea rows={4} {...form.register("description")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>ID produto Eduzz</Label>
-        <Input {...form.register("eduzz_product_id")} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Hash curso Nutror</Label>
-        <Input {...form.register("nutror_course_hash")} />
-      </div>
-      <label className="flex items-center gap-2 self-end text-sm">
-        <Checkbox
-          checked={form.watch("is_active")}
+      <FormSection
+        icon={Plug}
+        title="Integrações"
+        description="Vínculos usados na sincronização de vendas e acesso."
+      >
+        <Field id="eduzz_product_id" label="ID produto Eduzz" span={3}>
+          <Input id="eduzz_product_id" {...register("eduzz_product_id")} />
+        </Field>
+        <Field id="nutror_course_hash" label="Hash curso Nutror" span={3}>
+          <Input id="nutror_course_hash" {...register("nutror_course_hash")} />
+        </Field>
+      </FormSection>
+
+      <FormSection
+        icon={Eye}
+        title="Disponibilidade"
+        description="Controla se o curso está em uso no painel."
+      >
+        <ToggleCard
+          icon={Eye}
+          title="Curso ativo"
+          description="Desmarque para manter o curso cadastrado, porém inativo."
+          checked={isActive}
           onCheckedChange={(checked) =>
-            form.setValue("is_active", checked === true)
+            form.setValue("is_active", checked, { shouldDirty: true })
           }
         />
-        Curso ativo
-      </label>
-      <FormFooterActions backHref={backHref}>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Salvando..." : course ? "Salvar alterações" : "Criar curso"}
-        </Button>
-      </FormFooterActions>
-    </form>
+      </FormSection>
+    </FormShell>
   );
 }
