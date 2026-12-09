@@ -8,10 +8,17 @@ import { SidebarProvider, useSidebar } from "./sidebar-context";
 interface AdminShellProps {
   sidebar: React.ReactNode;
   mobileNav?: React.ReactNode;
+  /** Ações à direita do header mobile (ex.: sino de notificações). */
+  mobileHeaderActions?: React.ReactNode;
   children: React.ReactNode;
 }
 
-function AdminShellInner({ sidebar, mobileNav, children }: AdminShellProps) {
+function AdminShellInner({
+  sidebar,
+  mobileNav,
+  mobileHeaderActions,
+  children,
+}: AdminShellProps) {
   const { collapsed } = useSidebar();
 
   return (
@@ -19,6 +26,9 @@ function AdminShellInner({ sidebar, mobileNav, children }: AdminShellProps) {
       {/* Safe-area: no modo standalone (status bar translúcida) o header desce abaixo do notch. */}
       <header className="z-30 flex shrink-0 items-center gap-3 border-b border-border-subtle bg-sidebar px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 md:hidden">
         <FormacaoProLogo size="sm" href="/admin" />
+        {mobileHeaderActions ? (
+          <div className="ml-auto flex items-center gap-1">{mobileHeaderActions}</div>
+        ) : null}
       </header>
 
       <aside

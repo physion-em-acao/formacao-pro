@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendPushToRoles = vi.fn();
+const recordNotificationForRoles = vi.fn();
 
 vi.mock("./send", () => ({ sendPushToRoles }));
+vi.mock("@/lib/notifications/record", () => ({ recordNotificationForRoles }));
 vi.mock("./config", () => ({ isPushConfigured: () => true }));
 
 const { buildSalePushPayload, notifySale } = await import("./sale-notification");
@@ -65,7 +67,10 @@ describe("buildSalePushPayload", () => {
 });
 
 describe("notifySale", () => {
-  beforeEach(() => sendPushToRoles.mockReset());
+  beforeEach(() => {
+    sendPushToRoles.mockReset();
+    recordNotificationForRoles.mockReset();
+  });
 
   it("envia para owner e admin com nomes do banco", async () => {
     await notifySale(supabaseWith({ student: "João", course: "Mentoria" }) as never, {
@@ -78,6 +83,24 @@ describe("notifySale", () => {
     const [roles, payload] = sendPushToRoles.mock.calls[0];
     expect(roles).toEqual(["owner", "admin"]);
     expect(nbsp(payload.body)).toBe("João · Mentoria · R$ 497,90 · Origem: Instagram");
+  });
+
+  it("grava o aviso na central com o mesmo conteúdo do push", async () => {
+    await notifySale(supabaseWith({ student: "João", course: "Mentoria" }) as never, {
+      ...details,
+      courseId: "c-1",
+      isRenewal: true,
+    });
+
+    expect(recordNotificationForRoles).toHaveBeenCalledTimes(1);
+    const [roles, input] = recordNotificationForRoles.mock.calls[0];
+    expect(roles).toEqual(["owner", "admin"]);
+    expect(input).toMatchObject({
+      kind: "renewal",
+      title: "Renovação",
+      url: "/admin/alunos/stu-1",
+      dedupeKey: "sale-S1",
+    });
   });
 
   it("não propaga erro do envio", async () => {

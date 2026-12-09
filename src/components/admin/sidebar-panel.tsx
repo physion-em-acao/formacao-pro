@@ -16,6 +16,7 @@ import { SidebarNav } from "./sidebar-nav";
 interface SidebarPanelProps {
   displayName: string;
   allowedHrefs: string[];
+  notifications?: React.ReactNode;
 }
 
 function getInitials(name: string) {
@@ -39,7 +40,11 @@ function useIsDesktop() {
   return isDesktop;
 }
 
-export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
+export function SidebarPanel({
+  displayName,
+  allowedHrefs,
+  notifications,
+}: SidebarPanelProps) {
   const { collapsed, toggleCollapsed } = useSidebar();
   const isDesktop = useIsDesktop();
   const compact = collapsed && isDesktop;
@@ -63,29 +68,32 @@ export function SidebarPanel({ displayName, allowedHrefs }: SidebarPanelProps) {
             showWordmark={!compact}
             className={cn(compact && "justify-center")}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="hidden text-muted-foreground md:inline-flex"
-            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-            aria-pressed={collapsed ? "true" : "false"}
-            onClick={toggleCollapsed}
-          >
-            {collapsed ? (
-              <PanelLeftOpen
-                size={ICON_SIZE.sm}
-                strokeWidth={ICON_STROKE}
-                absoluteStrokeWidth
-              />
-            ) : (
-              <PanelLeftClose
-                size={ICON_SIZE.sm}
-                strokeWidth={ICON_STROKE}
-                absoluteStrokeWidth
-              />
-            )}
-          </Button>
+          <div className={cn("flex items-center gap-1", compact && "flex-col")}>
+            {notifications}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="hidden text-muted-foreground md:inline-flex"
+              aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+              aria-pressed={collapsed ? "true" : "false"}
+              onClick={toggleCollapsed}
+            >
+              {collapsed ? (
+                <PanelLeftOpen
+                  size={ICON_SIZE.sm}
+                  strokeWidth={ICON_STROKE}
+                  absoluteStrokeWidth
+                />
+              ) : (
+                <PanelLeftClose
+                  size={ICON_SIZE.sm}
+                  strokeWidth={ICON_STROKE}
+                  absoluteStrokeWidth
+                />
+              )}
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-col items-center gap-2 text-center">

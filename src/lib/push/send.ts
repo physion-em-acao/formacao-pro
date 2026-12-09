@@ -3,6 +3,7 @@ import "server-only";
 import { sendNotification, WebPushError } from "web-push";
 
 import type { AppRole } from "@/lib/auth/permissions";
+import { listActiveUserIdsByRoles } from "@/lib/notifications/recipients";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/types/database";
 
@@ -112,19 +113,8 @@ export function sendPushToRoles(
 ): Promise<PushDeliverySummary> {
   return sendSafely(
     "sendPushToRoles",
-    async (supabase) => {
-      const { data: profiles, error } = await supabase
-        .from("profiles")
-        .select("id")
-        .in("role", roles)
-        .eq("is_active", true);
-
-      if (error) throw new Error(error.message);
-      return selectSubscriptions(
-        supabase,
-        (profiles ?? []).map((profile) => profile.id),
-      );
-    },
+    async (supabase) =>
+      selectSubscriptions(supabase, await listActiveUserIdsByRoles(supabase, roles)),
     payload,
   );
 }

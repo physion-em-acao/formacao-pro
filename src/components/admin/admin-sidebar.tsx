@@ -1,4 +1,5 @@
 import { AdminBottomNav } from "@/components/admin/admin-bottom-nav";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { getAllowedAdminHrefs } from "@/lib/admin/allowed-nav";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -12,6 +13,7 @@ export async function AdminSidebar() {
     <SidebarPanel
       displayName={session.fullName ?? session.email}
       allowedHrefs={allowedHrefs}
+      notifications={<NotificationBell side="right" align="start" />}
     />
   );
 }

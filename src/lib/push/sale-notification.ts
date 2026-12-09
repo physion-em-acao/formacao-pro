@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { recordNotificationForRoles } from "@/lib/notifications/record";
 import { formatMoneyCents } from "@/lib/records/students/format";
 import type { Database } from "@/types/database";
 
@@ -53,7 +54,10 @@ async function loadNames(
   };
 }
 
-/** Avisa owner/admin sobre venda paga. Nunca lança: falhas apenas são logadas. */
+/**
+ * Avisa owner/admin sobre venda paga: grava na central do painel e envia push
+ * (quando configurado). Nunca lança: falhas apenas são logadas.
+ */
 export async function notifySale(
   supabase: SupabaseClient<Database>,
   input: Omit<SalePushDetails, "studentName" | "courseName"> & {
@@ -61,8 +65,6 @@ export async function notifySale(
     fallbackStudentName?: string | null;
   },
 ): Promise<void> {
-  if (!isPushConfigured()) return;
-
   try {
     const names = await loadNames(supabase, input.studentId, input.courseId);
     const payload = buildSalePushPayload({
@@ -70,7 +72,17 @@ export async function notifySale(
       studentName: names.studentName ?? input.fallbackStudentName ?? "Aluno",
       courseName: names.courseName ?? "Curso",
     });
-    await sendPushToRoles(SALE_PUSH_ROLES, payload);
+
+    await Promise.all([
+      recordNotificationForRoles(SALE_PUSH_ROLES, {
+        kind: input.isRenewal ? "renewal" : "sale",
+        title: payload.title,
+        body: payload.body,
+        url: payload.url,
+        dedupeKey: payload.tag,
+      }),
+      isPushConfigured() ? sendPushToRoles(SALE_PUSH_ROLES, payload) : null,
+    ]);
   } catch (error) {
     console.error("[push] notifySale falhou", input.eduzzSaleId, error);
   }
