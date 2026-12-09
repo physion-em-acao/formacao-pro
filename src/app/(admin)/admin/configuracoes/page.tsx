@@ -15,7 +15,7 @@ import {
 import { getVapidConfig } from "@/lib/push/config";
 import { canReceiveSalePush } from "@/lib/push/roles";
 import { listCommunicationRules } from "@/lib/releases/queries";
-import { getUser } from "@/lib/users/queries";
+import { getOwnLastSignInAt, getUser } from "@/lib/users/queries";
 
 const STATE_BADGE: Record<
   IntegrationState,
@@ -40,8 +40,9 @@ export default function SettingsPage() {
 async function SettingsContent() {
   const session = await requireAdmin();
   const canManageSettings = can(session.role, "settings:manage");
-  const [profile, rules] = await Promise.all([
+  const [profile, lastSignInAt, rules] = await Promise.all([
     getUser(session.userId),
+    getOwnLastSignInAt(),
     canManageSettings ? listCommunicationRules() : [],
   ]);
   const showIntegrations = can(session.role, "integrations:manage");
@@ -61,7 +62,7 @@ async function SettingsContent() {
           title="Meu perfil"
           description="Seus dados de acesso. Campos bloqueados são gerenciados pela administração."
         >
-          <OwnProfileForm profile={profile} />
+          <OwnProfileForm profile={profile} lastSignInAt={lastSignInAt} />
         </DataPanel>
       ) : null}
 

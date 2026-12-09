@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
-import { formatDateSaoPaulo } from "@/lib/records/students/format";
+import { formatDateSaoPaulo, formatDateTimePtBr } from "@/lib/records/students/format";
 import type { StaffUser } from "@/lib/users/queries";
 import { updateOwnProfile } from "@/lib/users/profile-actions";
 import {
@@ -23,7 +23,12 @@ import {
 
 const MANAGED_BY_ADMIN = "Alterado apenas por um proprietário ou administrador.";
 
-export function OwnProfileForm({ profile }: { profile: StaffUser }) {
+interface OwnProfileFormProps {
+  profile: StaffUser;
+  lastSignInAt: string | null;
+}
+
+export function OwnProfileForm({ profile, lastSignInAt }: OwnProfileFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
@@ -55,14 +60,22 @@ export function OwnProfileForm({ profile }: { profile: StaffUser }) {
       <Field id="email" label="E-mail" hint={MANAGED_BY_ADMIN} span={3}>
         <Input value={profile.email} disabled readOnly />
       </Field>
-      <Field id="role" label="Perfil" hint={MANAGED_BY_ADMIN} span={2}>
+      <Field id="role" label="Perfil" hint={MANAGED_BY_ADMIN} span={3}>
         <Input value={ROLE_LABELS[profile.role]} disabled readOnly />
       </Field>
-      <Field id="status" label="Status" span={2}>
+      <Field id="status" label="Status" span={3}>
         <Input value={profile.is_active ? "Ativo" : "Inativo"} disabled readOnly />
       </Field>
-      <Field id="created_at" label="Membro desde" span={2}>
+      <Field id="created_at" label="Membro desde" span={3}>
         <Input value={formatDateSaoPaulo(profile.created_at)} disabled readOnly />
+      </Field>
+      <Field
+        id="last_sign_in_at"
+        label="Último acesso"
+        hint="Data e hora do último login (horário de Brasília)."
+        span={3}
+      >
+        <Input value={formatDateTimePtBr(lastSignInAt)} disabled readOnly />
       </Field>
 
       {errors.root?.message || saved ? (

@@ -72,6 +72,13 @@ export async function getUser(id: string): Promise<StaffUser | null> {
   return data;
 }
 
+/** Data do último login do usuário logado (Supabase Auth). */
+export async function getOwnLastSignInAt(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  return data.user?.last_sign_in_at ?? null;
+}
+
 export async function countActiveOwners(): Promise<number> {
   const supabase = await createClient();
   const { count, error } = await supabase
