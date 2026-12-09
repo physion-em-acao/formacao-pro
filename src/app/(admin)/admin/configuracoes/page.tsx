@@ -3,9 +3,10 @@ import { DataPanel } from "@/components/admin/data-panel";
 import { PageHeader } from "@/components/admin/page-header";
 import { PushNotificationsCard } from "@/components/push/push-notifications-card";
 import { RulesForm } from "@/components/releases/rules-form";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { can } from "@/lib/auth/permissions";
-import { requirePermission } from "@/lib/auth/session";
+import { requireAdmin } from "@/lib/auth/session";
 import {
   getIntegrationStatuses,
   type IntegrationState,
@@ -35,8 +36,9 @@ export default function SettingsPage() {
 }
 
 async function SettingsContent() {
-  const session = await requirePermission("settings:manage");
-  const rules = await listCommunicationRules();
+  const session = await requireAdmin();
+  const canManageSettings = can(session.role, "settings:manage");
+  const rules = canManageSettings ? await listCommunicationRules() : [];
   const showIntegrations = can(session.role, "integrations:manage");
   const statuses = showIntegrations ? getIntegrationStatuses() : [];
   const showSalePush = canReceiveSalePush(session.role);
@@ -46,17 +48,30 @@ async function SettingsContent() {
     <>
       <PageHeader
         title="Configurações"
-        description="Comunicações, integrações e preferências gerais do painel."
+        description="Aparência, comunicações, integrações e preferências gerais do painel."
       />
 
       <DataPanel
-        title="Comunicações dos lançamentos"
-        description="Antecedência das comunicações (não fixa no código)."
+        title="Aparência"
+        description="Tema da interface neste aparelho. “Sistema” acompanha o celular ou computador."
       >
         <div className="p-4 lg:p-5">
-          <RulesForm rules={rules} />
+          <ThemeToggle className="w-full sm:max-w-md" />
         </div>
       </DataPanel>
+
+      {canManageSettings ? (
+        <section className="mt-6">
+          <DataPanel
+            title="Comunicações dos lançamentos"
+            description="Antecedência das comunicações (não fixa no código)."
+          >
+            <div className="p-4 lg:p-5">
+              <RulesForm rules={rules} />
+            </div>
+          </DataPanel>
+        </section>
+      ) : null}
 
       {showSalePush ? (
         <section className="mt-6">

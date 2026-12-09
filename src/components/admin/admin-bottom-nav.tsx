@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 import {
   Dialog,
   DialogContent,
@@ -152,13 +151,7 @@ export function AdminBottomNav({ allowedHrefs }: AdminBottomNavProps) {
               })}
             </ul>
 
-            <div className="mt-3 space-y-3 border-t border-border-subtle pt-3">
-              <div className="px-1">
-                <p className="mb-2 px-2 text-xs font-medium text-muted-foreground">
-                  Tema
-                </p>
-                <ThemeToggle className="w-full" />
-              </div>
+            <div className="mt-3 border-t border-border-subtle pt-3">
               <form action={signOut}>
                 <Button
                   type="submit"

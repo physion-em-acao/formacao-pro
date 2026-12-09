@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import { AUTH_BRAND } from "@/components/auth/auth-brand";
 import { BRAND_BOLT_PATH } from "@/components/brand/brand-bolt";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
 interface AuthShellProps {
@@ -192,9 +191,6 @@ export function AuthShell({
             ) : null}
           </header>
           {children}
-          <div className="mt-6">
-            <ThemeToggle className="w-full" />
-          </div>
           <p className="mt-8 text-center text-xs text-muted-foreground lg:hidden">
             <a
               href={AUTH_BRAND.siteUrl}

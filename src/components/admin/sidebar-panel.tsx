@@ -4,7 +4,6 @@ import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { FormacaoProLogo } from "@/components/brand/formacao-pro-logo";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth/actions";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
@@ -123,7 +122,6 @@ export function SidebarPanel({
 
       <div className="mt-auto space-y-3 px-0.5 pt-4 pb-1">
         {notifications}
-        <ThemeToggle compact={compact} className={cn(!compact && "w-full")} />
         <form action={signOut}>
           <Button
             type="submit"

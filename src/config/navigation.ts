@@ -117,8 +117,8 @@ export const adminNavItems: readonly AdminNavItem[] = [
   {
     href: "/admin/configuracoes",
     label: "Configurações",
-    description: "Comunicações, integrações e preferências gerais.",
-    permission: "settings:manage",
+    description: "Aparência, comunicações, integrações e preferências gerais.",
+    permission: "records:view",
     icon: Settings,
     stage: 4,
   },
@@ -164,9 +164,8 @@ export const adminNavGroups: readonly AdminNavGroup[] = [
   {
     id: "sistema",
     label: "Sistema",
-    description: "Usuários do painel, comunicações e integrações.",
+    description: "Usuários do painel, aparência, comunicações e integrações.",
     icon: Settings2,
-    requireAnyPermission: ["users:manage", "settings:manage"],
     items: [byHref("/admin/usuarios"), byHref("/admin/configuracoes")],
   },
 ];

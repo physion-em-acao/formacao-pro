@@ -18,12 +18,10 @@ const OPTIONS: Array<{
 ];
 
 type ThemeToggleProps = {
-  /** Só ícones, empilhados — sidebar recolhida */
-  compact?: boolean;
   className?: string;
 };
 
-export function ThemeToggle({ compact = false, className }: ThemeToggleProps) {
+export function ThemeToggle({ className }: ThemeToggleProps) {
   const { preference, setPreference } = useTheme();
 
   return (
@@ -31,9 +29,7 @@ export function ThemeToggle({ compact = false, className }: ThemeToggleProps) {
       role="group"
       aria-label="Tema da interface"
       className={cn(
-        compact
-          ? "flex flex-col gap-1"
-          : "grid grid-cols-3 gap-1 rounded-2xl border border-border-subtle bg-surface/60 p-1",
+        "grid grid-cols-3 gap-1 rounded-2xl border border-border-subtle bg-surface/60 p-1",
         className,
       )}
     >
@@ -49,16 +45,10 @@ export function ThemeToggle({ compact = false, className }: ThemeToggleProps) {
             aria-pressed={active}
             onClick={() => setPreference(option.value)}
             className={cn(
-              "inline-flex items-center justify-center rounded-xl text-xs font-medium transition-colors",
-              compact
-                ? "size-9 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-                : "min-h-9 gap-1.5 px-2",
+              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-medium transition-colors",
               active
-                ? compact
-                  ? "bg-primary/15 text-primary"
-                  : "bg-primary/15 text-primary"
-                : !compact &&
-                    "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                ? "bg-primary/15 text-primary"
+                : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
             )}
           >
             <Icon
@@ -67,7 +57,7 @@ export function ThemeToggle({ compact = false, className }: ThemeToggleProps) {
               absoluteStrokeWidth
               aria-hidden
             />
-            {!compact ? <span>{option.label}</span> : null}
+            <span>{option.label}</span>
           </button>
         );
       })}
