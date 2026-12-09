@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { cloneElement, isValidElement, useId } from "react";
 
 import { Label } from "@/components/ui/label";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
@@ -48,6 +49,11 @@ export function fieldSpanClass(span: FieldSpan = 6): string {
   return SPAN[span];
 }
 
+/**
+ * Rótulo + controle. O id aplicado ao controle filho é único por instância:
+ * com cacheComponents a rota anterior fica oculta no DOM e ids fixos
+ * (ex.: "status") ligariam o rótulo de uma tela ao campo de outra.
+ */
 export function Field({
   id,
   label,
@@ -61,14 +67,16 @@ export function Field({
   hint?: string;
   error?: string;
   span?: FieldSpan;
-  children: React.ReactNode;
+  children: React.ReactElement<{ id?: string }>;
 }) {
+  const controlId = `${useId()}-${id}`;
+
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", SPAN[span])}>
-      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <Label htmlFor={controlId} className="text-xs font-medium text-muted-foreground">
         {label}
       </Label>
-      {children}
+      {isValidElement(children) ? cloneElement(children, { id: controlId }) : children}
       {error ? (
         <p role="alert" className="text-xs text-destructive">
           {error}

@@ -67,17 +67,17 @@ export function CampaignForm({
         description="Nome interno, assunto e público da campanha."
       >
         <Field id="name" label="Nome interno" error={errors.name?.message} span={3}>
-          <Input id="name" {...register("name")} />
+          <Input {...register("name")} />
         </Field>
         <Field id="subject" label="Assunto" error={errors.subject?.message} span={3}>
-          <Input id="subject" {...register("subject")} />
+          <Input {...register("subject")} />
         </Field>
         <Field
           id="audience_tag"
           label="Tag de audiência (opcional)"
           error={errors.audience_tag?.message}
         >
-          <Input id="audience_tag" {...register("audience_tag")} />
+          <Input {...register("audience_tag")} />
         </Field>
       </FormSection>
 
@@ -87,7 +87,7 @@ export function CampaignForm({
         description="Corpo do e-mail em HTML."
       >
         <Field id="html_body" label="Corpo HTML" error={errors.html_body?.message}>
-          <Textarea id="html_body" rows={12} {...register("html_body")} />
+          <Textarea rows={12} {...register("html_body")} />
         </Field>
       </FormSection>
     </FormShell>

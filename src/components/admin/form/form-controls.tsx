@@ -60,14 +60,17 @@ export function SegmentedChoice<T extends string>({
   options,
   onChange,
   label,
+  id,
 }: {
   value: T;
   options: Array<{ value: T; label: string }>;
   onChange: (value: T) => void;
   label: string;
+  id?: string;
 }) {
   return (
     <div
+      id={id}
       role="radiogroup"
       aria-label={label}
       className="inline-flex h-10 w-full rounded-2xl border border-border-subtle bg-surface p-1 sm:w-auto"

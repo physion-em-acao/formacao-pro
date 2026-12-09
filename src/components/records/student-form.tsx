@@ -99,10 +99,10 @@ export function StudentForm({ student, backHref = "/admin/alunos" }: StudentForm
           description="Como o aluno é identificado no painel e na Eduzz."
         >
           <Field id="full_name" label="Nome completo" error={errors.full_name?.message}>
-            <Input id="full_name" autoComplete="name" {...register("full_name")} />
+            <Input autoComplete="name" {...register("full_name")} />
           </Field>
           <Field id="email" label="E-mail" error={errors.email?.message} span={3}>
-            <Input id="email" type="email" autoComplete="email" {...register("email")} />
+            <Input type="email" autoComplete="email" {...register("email")} />
           </Field>
           <Field
             id="phone"
@@ -112,7 +112,6 @@ export function StudentForm({ student, backHref = "/admin/alunos" }: StudentForm
             span={3}
           >
             <Input
-              id="phone"
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
@@ -122,7 +121,6 @@ export function StudentForm({ student, backHref = "/admin/alunos" }: StudentForm
           </Field>
           <Field id="cpf" label="CPF" error={errors.cpf?.message} span={3}>
             <Input
-              id="cpf"
               inputMode="numeric"
               placeholder="000.000.000-00"
               {...withMask(register("cpf"), maskCpf)}
@@ -137,7 +135,6 @@ export function StudentForm({ student, backHref = "/admin/alunos" }: StudentForm
         >
           <Field id="cep" label="CEP" error={errors.address_postal_code?.message} span={2}>
             <Input
-              id="cep"
               inputMode="numeric"
               autoComplete="postal-code"
               placeholder="00000-000"
@@ -145,28 +142,26 @@ export function StudentForm({ student, backHref = "/admin/alunos" }: StudentForm
             />
           </Field>
           <Field id="street" label="Rua / logradouro" span={4}>
-            <Input id="street" autoComplete="address-line1" {...register("address_street")} />
+            <Input autoComplete="address-line1" {...register("address_street")} />
           </Field>
           <Field id="number" label="Número" span={2}>
-            <Input id="number" {...register("address_number")} />
+            <Input {...register("address_number")} />
           </Field>
           <Field id="complement" label="Complemento" span={4}>
             <Input
-              id="complement"
               placeholder="Apto, bloco, sala…"
               autoComplete="address-line2"
               {...register("address_complement")}
             />
           </Field>
           <Field id="neighborhood" label="Bairro" span={3}>
-            <Input id="neighborhood" {...register("address_neighborhood")} />
+            <Input {...register("address_neighborhood")} />
           </Field>
           <Field id="city" label="Cidade" span={2}>
-            <Input id="city" autoComplete="address-level2" {...register("address_city")} />
+            <Input autoComplete="address-level2" {...register("address_city")} />
           </Field>
           <Field id="state" label="UF" span={1}>
             <Input
-              id="state"
               maxLength={2}
               placeholder="SP"
               autoComplete="address-level1"
@@ -222,11 +217,10 @@ export function StudentForm({ student, backHref = "/admin/alunos" }: StudentForm
             hint="Preenchido pela sincronização."
             span={3}
           >
-            <Input id="eduzz_buyer_id" {...register("eduzz_buyer_id")} />
+            <Input {...register("eduzz_buyer_id")} />
           </Field>
           <Field id="notes" label="Observações">
             <Textarea
-              id="notes"
               rows={3}
               placeholder="Combinados, histórico de atendimento…"
               {...register("notes")}

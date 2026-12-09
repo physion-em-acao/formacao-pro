@@ -100,7 +100,6 @@ export function ReleaseForm({
       >
         <Field id="course_id" label="Curso" error={errors.course_id?.message} span={3}>
           <AdminSelectField
-            id="course_id"
             value={courseId}
             onValueChange={(value) =>
               form.setValue("course_id", value, {
@@ -117,7 +116,6 @@ export function ReleaseForm({
         </Field>
         <Field id="status" label="Status" error={errors.status?.message} span={3}>
           <AdminSelectField
-            id="status"
             value={status}
             onValueChange={(value) =>
               form.setValue("status", value as MonthlyReleaseFormInput["status"], {
@@ -129,10 +127,10 @@ export function ReleaseForm({
           />
         </Field>
         <Field id="title" label="Tema / título" error={errors.title?.message} span={4}>
-          <Input id="title" {...register("title")} />
+          <Input {...register("title")} />
         </Field>
         <Field id="professor" label="Professor" span={2}>
-          <Input id="professor" {...register("professor")} />
+          <Input {...register("professor")} />
         </Field>
       </FormSection>
 
@@ -142,10 +140,10 @@ export function ReleaseForm({
         description="Apresentação do tema e o que será abordado."
       >
         <Field id="description" label="Descrição">
-          <Textarea id="description" rows={3} {...register("description")} />
+          <Textarea rows={3} {...register("description")} />
         </Field>
         <Field id="syllabus" label="Conteúdo programático">
-          <Textarea id="syllabus" rows={4} {...register("syllabus")} />
+          <Textarea rows={4} {...register("syllabus")} />
         </Field>
       </FormSection>
 
@@ -160,16 +158,16 @@ export function ReleaseForm({
           error={errors.live_at?.message}
           span={3}
         >
-          <Input id="live_at" type="datetime-local" {...register("live_at")} />
+          <Input type="datetime-local" {...register("live_at")} />
         </Field>
         <Field id="timezone" label="Fuso horário" error={errors.timezone?.message} span={3}>
-          <Input id="timezone" {...register("timezone")} />
+          <Input {...register("timezone")} />
         </Field>
         <Field id="live_url" label="Link da transmissão" span={3}>
-          <Input id="live_url" {...register("live_url")} />
+          <Input {...register("live_url")} />
         </Field>
         <Field id="recording_url" label="URL da gravação" span={3}>
-          <Input id="recording_url" {...register("recording_url")} />
+          <Input {...register("recording_url")} />
         </Field>
       </FormSection>
     </FormShell>

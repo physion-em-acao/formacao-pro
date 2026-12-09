@@ -64,7 +64,7 @@ export function UserInviteForm({ actorRole, backHref }: UserInviteFormProps) {
         description="Identificação da pessoa que receberá o convite."
       >
         <Field id="full_name" label="Nome completo" error={errors.full_name?.message} span={3}>
-          <Input id="full_name" {...register("full_name")} />
+          <Input {...register("full_name")} />
         </Field>
         <Field
           id="email"
@@ -73,7 +73,7 @@ export function UserInviteForm({ actorRole, backHref }: UserInviteFormProps) {
           error={errors.email?.message}
           span={3}
         >
-          <Input id="email" type="email" {...register("email")} />
+          <Input type="email" {...register("email")} />
         </Field>
       </FormSection>
 

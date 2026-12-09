@@ -95,7 +95,6 @@ export function EnrollmentForm({
       >
         <Field id="student_id" label="Aluno" error={errors.student_id?.message} span={3}>
           <AdminSelectField
-            id="student_id"
             value={studentId}
             onValueChange={(value) =>
               form.setValue("student_id", value, {
@@ -112,7 +111,6 @@ export function EnrollmentForm({
         </Field>
         <Field id="course_id" label="Curso" error={errors.course_id?.message} span={3}>
           <AdminSelectField
-            id="course_id"
             value={courseId}
             onValueChange={(value) =>
               form.setValue("course_id", value, {
@@ -136,7 +134,6 @@ export function EnrollmentForm({
       >
         <Field id="status" label="Status da matrícula" error={errors.status?.message} span={3}>
           <AdminSelectField
-            id="status"
             value={status}
             onValueChange={(value) =>
               form.setValue("status", value as EnrollmentFormInput["status"], {
@@ -148,7 +145,7 @@ export function EnrollmentForm({
           />
         </Field>
         <Field id="expires_at" label="Expira em" error={errors.expires_at?.message} span={3}>
-          <Input id="expires_at" type="date" {...register("expires_at")} />
+          <Input type="date" {...register("expires_at")} />
         </Field>
       </FormSection>
 
@@ -162,7 +159,7 @@ export function EnrollmentForm({
           label="ID transação Eduzz"
           error={errors.eduzz_transaction_id?.message}
         >
-          <Input id="eduzz_transaction_id" {...register("eduzz_transaction_id")} />
+          <Input {...register("eduzz_transaction_id")} />
         </Field>
       </FormSection>
     </FormShell>

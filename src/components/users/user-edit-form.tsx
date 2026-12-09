@@ -72,10 +72,10 @@ export function UserEditForm({ user, actorRole, actorUserId, backHref }: UserEdi
         description="Identificação da pessoa no painel."
       >
         <Field id="email" label="E-mail" span={3}>
-          <Input id="email" value={user.email} disabled readOnly />
+          <Input value={user.email} disabled readOnly />
         </Field>
         <Field id="full_name" label="Nome completo" error={errors.full_name?.message} span={3}>
-          <Input id="full_name" {...register("full_name")} />
+          <Input {...register("full_name")} />
         </Field>
       </FormSection>
 
@@ -103,7 +103,7 @@ export function UserEditForm({ user, actorRole, actorUserId, backHref }: UserEdi
             hint="Você não pode desativar a si mesmo."
             span={3}
           >
-            <Input id="is_active" value={isActive ? "Ativo" : "Inativo"} disabled readOnly />
+            <Input value={isActive ? "Ativo" : "Inativo"} disabled readOnly />
           </Field>
         ) : (
           <ToggleCard

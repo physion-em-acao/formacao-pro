@@ -80,7 +80,6 @@ export function CourseForm({
       >
         <Field id="name" label="Nome" error={errors.name?.message} span={3}>
           <Input
-            id="name"
             {...register("name", {
               onBlur: (event) => {
                 if (!form.getValues("slug")) {
@@ -97,10 +96,10 @@ export function CourseForm({
           error={errors.slug?.message}
           span={3}
         >
-          <Input id="slug" {...register("slug")} />
+          <Input {...register("slug")} />
         </Field>
         <Field id="description" label="Descrição">
-          <Textarea id="description" rows={4} {...register("description")} />
+          <Textarea rows={4} {...register("description")} />
         </Field>
       </FormSection>
 
@@ -110,10 +109,10 @@ export function CourseForm({
         description="Vínculos usados na sincronização de vendas e acesso."
       >
         <Field id="eduzz_product_id" label="ID produto Eduzz" span={3}>
-          <Input id="eduzz_product_id" {...register("eduzz_product_id")} />
+          <Input {...register("eduzz_product_id")} />
         </Field>
         <Field id="nutror_course_hash" label="Hash curso Nutror" span={3}>
-          <Input id="nutror_course_hash" {...register("nutror_course_hash")} />
+          <Input {...register("nutror_course_hash")} />
         </Field>
       </FormSection>
 

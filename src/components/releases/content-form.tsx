@@ -84,7 +84,6 @@ export function ContentCreateForm({
           error={errors.monthly_release_id?.message}
         >
           <AdminSelectField
-            id="monthly_release_id"
             value={releaseId}
             onValueChange={(value) =>
               form.setValue("monthly_release_id", value, {
@@ -100,7 +99,7 @@ export function ContentCreateForm({
           />
         </Field>
         <Field id="title" label="Título" error={errors.title?.message} span={4}>
-          <Input id="title" {...register("title")} />
+          <Input {...register("title")} />
         </Field>
         <Field
           id="sort_order"
@@ -110,13 +109,12 @@ export function ContentCreateForm({
           span={2}
         >
           <Input
-            id="sort_order"
             type="number"
             {...register("sort_order", { valueAsNumber: true })}
           />
         </Field>
         <Field id="description" label="Descrição">
-          <Textarea id="description" rows={3} {...register("description")} />
+          <Textarea rows={3} {...register("description")} />
         </Field>
       </FormSection>
 
@@ -132,7 +130,6 @@ export function ContentCreateForm({
           span={2}
         >
           <AdminSelectField
-            id="content_type"
             value={contentType}
             onValueChange={(value) =>
               form.setValue(
@@ -145,7 +142,7 @@ export function ContentCreateForm({
           />
         </Field>
         <Field id="content_url" label="URL" error={errors.content_url?.message} span={4}>
-          <Input id="content_url" {...register("content_url")} />
+          <Input {...register("content_url")} />
         </Field>
       </FormSection>
     </FormShell>

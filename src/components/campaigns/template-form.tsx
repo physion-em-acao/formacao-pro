@@ -96,10 +96,10 @@ export function TemplateForm({
           description="Nome do template e assunto do e-mail."
         >
           <Field id="name" label="Nome" error={errors.name?.message}>
-            <Input id="name" {...register("name")} />
+            <Input {...register("name")} />
           </Field>
           <Field id="subject" label="Assunto" error={errors.subject?.message}>
-            <Input id="subject" {...register("subject")} />
+            <Input {...register("subject")} />
           </Field>
         </FormSection>
 
@@ -109,7 +109,7 @@ export function TemplateForm({
           description="Corpo do e-mail em HTML."
         >
           <Field id="html_body" label="Corpo HTML" error={errors.html_body?.message}>
-            <Textarea id="html_body" rows={12} {...register("html_body")} />
+            <Textarea rows={12} {...register("html_body")} />
           </Field>
         </FormSection>
 

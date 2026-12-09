@@ -8,15 +8,16 @@ interface UserRoleChoiceProps {
   actorRole: AppRole;
   value: AppRole;
   onChange: (value: AppRole) => void;
+  id?: string;
 }
 
-export function UserRoleChoice({ actorRole, value, onChange }: UserRoleChoiceProps) {
+export function UserRoleChoice({ actorRole, value, onChange, id }: UserRoleChoiceProps) {
   const options = rolesAssignableBy(actorRole).map((role) => ({
     value: role,
     label: ROLE_LABELS[role],
   }));
 
   return (
-    <SegmentedChoice label="Perfil" value={value} options={options} onChange={onChange} />
+    <SegmentedChoice id={id} label="Perfil" value={value} options={options} onChange={onChange} />
   );
 }
