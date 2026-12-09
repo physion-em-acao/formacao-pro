@@ -4,25 +4,10 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
-import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
-import { Badge } from "@/components/ui/badge";
+import { UsersMobileList, UsersTable } from "@/components/users/users-list";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   DEFAULT_PAGE_SIZE,
   parseOptionalString,
@@ -66,16 +51,18 @@ async function UsersContent({
   const hasActiveFilters = Boolean(
     q || role || activeRaw || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const emptyTitle = hasActiveFilters
-    ? "Nenhum usuário encontrado"
-    : "Nenhum usuário ainda";
-  const emptyMessage = hasActiveFilters
-    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-    : "Convide o primeiro usuário para acessar o painel administrativo.";
-  const emptyAction = hasActiveFilters
-    ? { href: "/admin/usuarios", label: "Limpar filtros" }
-    : { href: "/admin/usuarios/novo", label: "Novo usuário" };
-  const emptyIcon = Shield;
+  const empty = {
+    title: hasActiveFilters
+      ? "Nenhum usuário encontrado"
+      : "Nenhum usuário ainda",
+    message: hasActiveFilters
+      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+      : "Convide o primeiro usuário para acessar o painel administrativo.",
+    icon: Shield,
+    action: hasActiveFilters
+      ? { href: "/admin/usuarios", label: "Limpar filtros" }
+      : { href: "/admin/usuarios/novo", label: "Novo usuário" },
+  };
 
   return (
     <>
@@ -127,84 +114,11 @@ async function UsersContent({
         }
       >
         <div className="md:hidden">
-          {result.items.length === 0 ? (
-            <ListMobileEmpty
-              title={emptyTitle}
-              message={emptyMessage}
-              icon={emptyIcon}
-              action={emptyAction}
-            />
-          ) : (
-            <ListMobileList>
-              {result.items.map((user) => (
-                <ListMobileCard
-                  key={user.id}
-                  title={user.full_name ?? user.email}
-                  subtitle={user.email}
-                  href={`/admin/usuarios/${user.id}`}
-                  meta={
-                    <>
-                      <Badge variant="secondary">{ROLE_LABELS[user.role]}</Badge>
-                      <Badge variant={user.is_active ? "success" : "neutral"}>
-                        {user.is_active ? "Ativo" : "Inativo"}
-                      </Badge>
-                    </>
-                  }
-                />
-              ))}
-            </ListMobileList>
-          )}
+          <UsersMobileList users={result.items} empty={empty} />
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>E-mail</TableHead>
-                <TableHead>Perfil</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5}>
-                    <ListEmptyState
-                      title={emptyTitle}
-                      message={emptyMessage}
-                      icon={emptyIcon}
-                      action={emptyAction}
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.items.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell className="font-medium">
-                      {user.full_name ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {user.email}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{ROLE_LABELS[user.role]}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={user.is_active ? "success" : "neutral"}>
-                        {user.is_active ? "Ativo" : "Inativo"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ListDetailButton href={`/admin/usuarios/${user.id}`} />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <UsersTable users={result.items} empty={empty} />
         </div>
 
         <ListPagination

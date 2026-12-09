@@ -141,6 +141,38 @@ export async function countAwaitingCampaigns() {
   return count ?? 0;
 }
 
+export type CampaignStatusCounts = Record<CampaignStatus, number>;
+
+const CAMPAIGN_STATUSES: CampaignStatus[] = [
+  "planned",
+  "draft_created",
+  "awaiting_approval",
+  "sent",
+  "canceled",
+  "error",
+];
+
+/** Contagem de campanhas por status (consultas head em paralelo). */
+export async function countCampaignsByStatus(): Promise<CampaignStatusCounts> {
+  const supabase = await createClient();
+  const results = await Promise.all(
+    CAMPAIGN_STATUSES.map((status) =>
+      supabase
+        .from("campaigns")
+        .select("id", { count: "exact", head: true })
+        .eq("status", status),
+    ),
+  );
+
+  const counts = {} as CampaignStatusCounts;
+  CAMPAIGN_STATUSES.forEach((status, index) => {
+    const { count, error } = results[index];
+    if (error) throw new Error(error.message);
+    counts[status] = count ?? 0;
+  });
+  return counts;
+}
+
 export async function countSentCampaigns() {
   const supabase = await createClient();
   const { count, error } = await supabase

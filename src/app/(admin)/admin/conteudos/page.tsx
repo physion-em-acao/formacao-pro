@@ -4,24 +4,13 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
-import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
-import { Button } from "@/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  ContentsMobileList,
+  ContentsTable,
+} from "@/components/releases/contents-list";
+import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PAGE_SIZE,
   parseOptionalString,
@@ -71,16 +60,18 @@ async function ContentsContent({
   const hasActiveFilters = Boolean(
     q || contentType || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const emptyTitle = hasActiveFilters
-    ? "Nenhum conteúdo encontrado"
-    : "Nenhum conteúdo ainda";
-  const emptyMessage = hasActiveFilters
-    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-    : "Cadastre aulas e materiais para vincular aos lançamentos.";
-  const emptyAction = hasActiveFilters
-    ? { href: "/admin/conteudos", label: "Limpar filtros" }
-    : { href: "/admin/conteudos/novo", label: "Novo conteúdo" };
-  const emptyIcon = Library;
+  const empty = {
+    title: hasActiveFilters
+      ? "Nenhum conteúdo encontrado"
+      : "Nenhum conteúdo ainda",
+    message: hasActiveFilters
+      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+      : "Cadastre aulas e materiais para vincular aos lançamentos.",
+    icon: Library,
+    action: hasActiveFilters
+      ? { href: "/admin/conteudos", label: "Limpar filtros" }
+      : { href: "/admin/conteudos/novo", label: "Novo conteúdo" },
+  };
 
   return (
     <>
@@ -122,85 +113,11 @@ async function ContentsContent({
         }
       >
         <div className="md:hidden">
-          {result.items.length === 0 ? (
-            <ListMobileEmpty
-              title={emptyTitle}
-              message={emptyMessage}
-              icon={emptyIcon}
-              action={emptyAction}
-            />
-          ) : (
-            <ListMobileList>
-              {result.items.map((content) => (
-                <ListMobileCard
-                  key={content.id}
-                  title={content.title}
-                  subtitle={
-                    content.monthly_release?.title ?? "Sem lançamento"
-                  }
-                  href={content.content_url}
-                  actionLabel="Abrir link"
-                  external
-                  meta={
-                    <span className="text-xs text-muted-foreground">
-                      {CONTENT_TYPE_LABELS[content.content_type]}
-                    </span>
-                  }
-                />
-              ))}
-            </ListMobileList>
-          )}
+          <ContentsMobileList contents={result.items} empty={empty} />
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Título</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Lançamento</TableHead>
-                <TableHead>URL</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5}>
-                    <ListEmptyState
-                      title={emptyTitle}
-                      message={emptyMessage}
-                      icon={emptyIcon}
-                      action={emptyAction}
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.items.map((content) => (
-                  <TableRow key={content.id}>
-                    <TableCell className="font-medium">{content.title}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {CONTENT_TYPE_LABELS[content.content_type]}
-                    </TableCell>
-                    <TableCell>
-                      {content.monthly_release?.title ?? "—"}
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate text-muted-foreground">
-                      {content.content_url}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ListDetailButton
-                        href={content.content_url}
-                        external
-                        label="Abrir link"
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <ContentsTable contents={result.items} empty={empty} />
         </div>
 
         <ListPagination

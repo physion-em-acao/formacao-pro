@@ -4,25 +4,14 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
-import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CampaignStatusShortcuts } from "@/components/campaigns/campaign-status-shortcuts";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  CampaignsMobileList,
+  CampaignsTable,
+} from "@/components/campaigns/campaigns-list";
+import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PAGE_SIZE,
   parseOptionalString,
@@ -31,7 +20,10 @@ import {
   parseSearchQuery,
 } from "@/lib/admin/list-params";
 import { requirePermission } from "@/lib/auth/session";
-import { listCampaignsPaged } from "@/lib/campaigns/queries";
+import {
+  countCampaignsByStatus,
+  listCampaignsPaged,
+} from "@/lib/campaigns/queries";
 import { CAMPAIGN_STATUS_LABELS } from "@/lib/campaigns/schemas";
 
 const CAMPAIGN_STATUSES = Object.keys(
@@ -63,20 +55,25 @@ async function CampaignsContent({
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize);
 
-  const result = await listCampaignsPaged({ q, status, page, pageSize });
+  const [result, statusCounts] = await Promise.all([
+    listCampaignsPaged({ q, status, page, pageSize }),
+    countCampaignsByStatus(),
+  ]);
   const hasActiveFilters = Boolean(
     q || status || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const emptyTitle = hasActiveFilters
-    ? "Nenhuma campanha encontrada"
-    : "Nenhuma campanha ainda";
-  const emptyMessage = hasActiveFilters
-    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-    : "Crie a primeira campanha para preparar o envio no Mailchimp.";
-  const emptyAction = hasActiveFilters
-    ? { href: "/admin/campanhas", label: "Limpar filtros" }
-    : { href: "/admin/campanhas/nova", label: "Nova campanha" };
-  const emptyIcon = Mail;
+  const empty = {
+    title: hasActiveFilters
+      ? "Nenhuma campanha encontrada"
+      : "Nenhuma campanha ainda",
+    message: hasActiveFilters
+      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+      : "Crie a primeira campanha para preparar o envio no Mailchimp.",
+    icon: Mail,
+    action: hasActiveFilters
+      ? { href: "/admin/campanhas", label: "Limpar filtros" }
+      : { href: "/admin/campanhas/nova", label: "Nova campanha" },
+  };
 
   return (
     <>
@@ -88,6 +85,16 @@ async function CampaignsContent({
             Nova campanha
           </Button>
         }
+      />
+
+      <CampaignStatusShortcuts
+        counts={statusCounts}
+        active={status}
+        keep={{
+          q: q || undefined,
+          pageSize:
+            pageSize !== DEFAULT_PAGE_SIZE ? String(pageSize) : undefined,
+        }}
       />
 
       <DataPanel
@@ -118,86 +125,11 @@ async function CampaignsContent({
         }
       >
         <div className="md:hidden">
-          {result.items.length === 0 ? (
-            <ListMobileEmpty
-              title={emptyTitle}
-              message={emptyMessage}
-              icon={emptyIcon}
-              action={emptyAction}
-            />
-          ) : (
-            <ListMobileList>
-              {result.items.map((campaign) => (
-                <ListMobileCard
-                  key={campaign.id}
-                  title={campaign.name}
-                  subtitle={campaign.subject}
-                  href={`/admin/campanhas/${campaign.id}`}
-                  meta={
-                    <>
-                      <Badge variant="secondary">
-                        {CAMPAIGN_STATUS_LABELS[campaign.status]}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        Mailchimp: {campaign.mailchimp_campaign_id ?? "—"}
-                      </span>
-                    </>
-                  }
-                />
-              ))}
-            </ListMobileList>
-          )}
+          <CampaignsMobileList campaigns={result.items} empty={empty} />
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Assunto</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Mailchimp ID</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5}>
-                    <ListEmptyState
-                      title={emptyTitle}
-                      message={emptyMessage}
-                      icon={emptyIcon}
-                      action={emptyAction}
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.items.map((campaign) => (
-                  <TableRow key={campaign.id}>
-                    <TableCell className="font-medium">{campaign.name}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {campaign.subject}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">
-                        {CAMPAIGN_STATUS_LABELS[campaign.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {campaign.mailchimp_campaign_id ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ListDetailButton
-                        href={`/admin/campanhas/${campaign.id}`}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <CampaignsTable campaigns={result.items} empty={empty} />
         </div>
 
         <ListPagination

@@ -4,25 +4,14 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
-import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ReleaseStatusShortcuts } from "@/components/releases/release-status-shortcuts";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  ReleasesMobileList,
+  ReleasesTable,
+} from "@/components/releases/releases-list";
+import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PAGE_SIZE,
   parseOptionalString,
@@ -32,7 +21,10 @@ import {
 } from "@/lib/admin/list-params";
 import { requirePermission } from "@/lib/auth/session";
 import { listCourses } from "@/lib/records/courses/queries";
-import { listMonthlyReleasesPaged } from "@/lib/releases/queries";
+import {
+  countReleasesByStatus,
+  listMonthlyReleasesPaged,
+} from "@/lib/releases/queries";
 import {
   RELEASE_STATUS_LABELS,
   type MonthlyReleaseFormInput,
@@ -68,23 +60,26 @@ async function MonthlyReleasesContent({
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize);
 
-  const [result, courses] = await Promise.all([
+  const [result, courses, statusCounts] = await Promise.all([
     listMonthlyReleasesPaged({ q, courseId, status, page, pageSize }),
     listCourses(),
+    countReleasesByStatus(),
   ]);
   const hasActiveFilters = Boolean(
     q || courseId || status || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const emptyTitle = hasActiveFilters
-    ? "Nenhum lançamento encontrado"
-    : "Nenhum lançamento ainda";
-  const emptyMessage = hasActiveFilters
-    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-    : "Cadastre o primeiro lançamento mensal para planejar lives e gravações.";
-  const emptyAction = hasActiveFilters
-    ? { href: "/admin/lancamentos", label: "Limpar filtros" }
-    : { href: "/admin/lancamentos/novo", label: "Novo lançamento" };
-  const emptyIcon = CalendarDays;
+  const empty = {
+    title: hasActiveFilters
+      ? "Nenhum lançamento encontrado"
+      : "Nenhum lançamento ainda",
+    message: hasActiveFilters
+      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+      : "Cadastre o primeiro lançamento mensal para planejar lives e gravações.",
+    icon: CalendarDays,
+    action: hasActiveFilters
+      ? { href: "/admin/lancamentos", label: "Limpar filtros" }
+      : { href: "/admin/lancamentos/novo", label: "Novo lançamento" },
+  };
 
   return (
     <>
@@ -96,6 +91,12 @@ async function MonthlyReleasesContent({
             Novo lançamento
           </Button>
         }
+      />
+
+      <ReleaseStatusShortcuts
+        counts={statusCounts}
+        active={status}
+        keep={{ q: q || undefined, curso: courseId }}
       />
 
       <DataPanel
@@ -136,86 +137,11 @@ async function MonthlyReleasesContent({
         }
       >
         <div className="md:hidden">
-          {result.items.length === 0 ? (
-            <ListMobileEmpty
-              title={emptyTitle}
-              message={emptyMessage}
-              icon={emptyIcon}
-              action={emptyAction}
-            />
-          ) : (
-            <ListMobileList>
-              {result.items.map((release) => (
-                <ListMobileCard
-                  key={release.id}
-                  title={release.title}
-                  subtitle={release.course?.name ?? "—"}
-                  href={`/admin/lancamentos/${release.id}`}
-                  meta={
-                    <>
-                      <Badge variant="secondary">
-                        {RELEASE_STATUS_LABELS[release.status]}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(release.live_at).toLocaleString("pt-BR")}
-                      </span>
-                    </>
-                  }
-                />
-              ))}
-            </ListMobileList>
-          )}
+          <ReleasesMobileList releases={result.items} empty={empty} />
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tema</TableHead>
-                <TableHead>Curso</TableHead>
-                <TableHead>Live</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5}>
-                    <ListEmptyState
-                      title={emptyTitle}
-                      message={emptyMessage}
-                      icon={emptyIcon}
-                      action={emptyAction}
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.items.map((release) => (
-                  <TableRow key={release.id}>
-                    <TableCell className="font-medium">{release.title}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {release.course?.name ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(release.live_at).toLocaleString("pt-BR")}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">
-                        {RELEASE_STATUS_LABELS[release.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ListDetailButton
-                        href={`/admin/lancamentos/${release.id}`}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <ReleasesTable releases={result.items} empty={empty} />
         </div>
 
         <ListPagination

@@ -4,25 +4,13 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
-import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  CoursesMobileList,
+  CoursesTable,
+} from "@/components/records/courses-list";
+import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PAGE_SIZE,
   parseOptionalString,
@@ -59,16 +47,16 @@ async function CoursesContent({
   const hasActiveFilters = Boolean(
     q || statusRaw || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const emptyTitle = hasActiveFilters
-    ? "Nenhum curso encontrado"
-    : "Nenhum curso ainda";
-  const emptyMessage = hasActiveFilters
-    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-    : "Cadastre o primeiro curso para começar a organizar a formação.";
-  const emptyAction = hasActiveFilters
-    ? { href: "/admin/cursos", label: "Limpar filtros" }
-    : { href: "/admin/cursos/novo", label: "Novo curso" };
-  const emptyIcon = BookOpen;
+  const empty = {
+    title: hasActiveFilters ? "Nenhum curso encontrado" : "Nenhum curso ainda",
+    message: hasActiveFilters
+      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+      : "Cadastre o primeiro curso para começar a organizar a formação.",
+    icon: BookOpen,
+    action: hasActiveFilters
+      ? { href: "/admin/cursos", label: "Limpar filtros" }
+      : { href: "/admin/cursos/novo", label: "Novo curso" },
+  };
 
   return (
     <>
@@ -108,82 +96,11 @@ async function CoursesContent({
         }
       >
         <div className="md:hidden">
-          {result.items.length === 0 ? (
-            <ListMobileEmpty
-              title={emptyTitle}
-              message={emptyMessage}
-              icon={emptyIcon}
-              action={emptyAction}
-            />
-          ) : (
-            <ListMobileList>
-              {result.items.map((course) => (
-                <ListMobileCard
-                  key={course.id}
-                  title={course.name}
-                  subtitle={course.slug}
-                  href={`/admin/cursos/${course.id}`}
-                  meta={
-                    <>
-                      <Badge variant={course.is_active ? "success" : "neutral"}>
-                        {course.is_active ? "Ativo" : "Inativo"}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        Eduzz: {course.eduzz_product_id ?? "—"}
-                      </span>
-                    </>
-                  }
-                />
-              ))}
-            </ListMobileList>
-          )}
+          <CoursesMobileList courses={result.items} empty={empty} />
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Slug</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Produto Eduzz</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5}>
-                    <ListEmptyState
-                      title={emptyTitle}
-                      message={emptyMessage}
-                      icon={emptyIcon}
-                      action={emptyAction}
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.items.map((course) => (
-                  <TableRow key={course.id}>
-                    <TableCell className="font-medium">{course.name}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {course.slug}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={course.is_active ? "success" : "neutral"}>
-                        {course.is_active ? "Ativo" : "Inativo"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{course.eduzz_product_id ?? "—"}</TableCell>
-                    <TableCell className="text-right">
-                      <ListDetailButton href={`/admin/cursos/${course.id}`} />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <CoursesTable courses={result.items} empty={empty} />
         </div>
 
         <ListPagination

@@ -4,24 +4,13 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
-import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
-import { Button } from "@/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  TemplatesMobileList,
+  TemplatesTable,
+} from "@/components/campaigns/templates-list";
+import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PAGE_SIZE,
   parseOptionalString,
@@ -71,16 +60,18 @@ async function TemplatesContent({
   const hasActiveFilters = Boolean(
     q || communicationType || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const emptyTitle = hasActiveFilters
-    ? "Nenhum template encontrado"
-    : "Nenhum template ainda";
-  const emptyMessage = hasActiveFilters
-    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-    : "Os modelos de comunicação ainda não foram carregados. Verifique a configuração inicial.";
-  const emptyAction = hasActiveFilters
-    ? { href: "/admin/templates", label: "Limpar filtros" }
-    : { href: "/admin/campanhas", label: "Ver campanhas" };
-  const emptyIcon = FileText;
+  const empty = {
+    title: hasActiveFilters
+      ? "Nenhum template encontrado"
+      : "Nenhum template ainda",
+    message: hasActiveFilters
+      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+      : "Os modelos de comunicação ainda não foram carregados. Verifique a configuração inicial.",
+    icon: FileText,
+    action: hasActiveFilters
+      ? { href: "/admin/templates", label: "Limpar filtros" }
+      : { href: "/admin/campanhas", label: "Ver campanhas" },
+  };
 
   return (
     <>
@@ -125,73 +116,11 @@ async function TemplatesContent({
         }
       >
         <div className="md:hidden">
-          {result.items.length === 0 ? (
-            <ListMobileEmpty
-              title={emptyTitle}
-              message={emptyMessage}
-              icon={emptyIcon}
-              action={emptyAction}
-            />
-          ) : (
-            <ListMobileList>
-              {result.items.map((template) => (
-                <ListMobileCard
-                  key={template.id}
-                  title={template.name}
-                  subtitle={template.subject}
-                  href={`/admin/templates/${template.id}`}
-                  meta={
-                    <span className="text-xs text-muted-foreground">
-                      {COMMUNICATION_TYPE_LABELS[template.communication_type]}
-                    </span>
-                  }
-                />
-              ))}
-            </ListMobileList>
-          )}
+          <TemplatesMobileList templates={result.items} empty={empty} />
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Assunto</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4}>
-                    <ListEmptyState
-                      title={emptyTitle}
-                      message={emptyMessage}
-                      icon={emptyIcon}
-                      action={emptyAction}
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.items.map((template) => (
-                  <TableRow key={template.id}>
-                    <TableCell className="font-medium">{template.name}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {COMMUNICATION_TYPE_LABELS[template.communication_type]}
-                    </TableCell>
-                    <TableCell>{template.subject}</TableCell>
-                    <TableCell className="text-right">
-                      <ListDetailButton
-                        href={`/admin/templates/${template.id}`}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <TemplatesTable templates={result.items} empty={empty} />
         </div>
 
         <ListPagination

@@ -224,6 +224,39 @@ export async function countUpcomingLives(): Promise<number> {
   return count ?? 0;
 }
 
+export type ReleaseStatusCounts = Record<MonthlyReleaseStatus, number>;
+
+const RELEASE_STATUSES: MonthlyReleaseStatus[] = [
+  "planned",
+  "announced",
+  "live_scheduled",
+  "live_completed",
+  "recording_pending",
+  "published",
+  "canceled",
+];
+
+/** Contagem de lançamentos por status (uma consulta `head` por status, em paralelo). */
+export async function countReleasesByStatus(): Promise<ReleaseStatusCounts> {
+  const supabase = await createClient();
+  const results = await Promise.all(
+    RELEASE_STATUSES.map((status) =>
+      supabase
+        .from("monthly_releases")
+        .select("id", { count: "exact", head: true })
+        .eq("status", status),
+    ),
+  );
+
+  const counts = {} as ReleaseStatusCounts;
+  RELEASE_STATUSES.forEach((status, index) => {
+    const { count, error } = results[index];
+    if (error) throw new Error(error.message);
+    counts[status] = count ?? 0;
+  });
+  return counts;
+}
+
 export async function countPendingRecordings(): Promise<number> {
   const supabase = await createClient();
   const { count, error } = await supabase

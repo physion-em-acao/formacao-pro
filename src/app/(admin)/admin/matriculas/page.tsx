@@ -4,25 +4,14 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
-import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { EnrollmentStatusShortcuts } from "@/components/records/enrollment-status-shortcuts";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  EnrollmentsMobileList,
+  EnrollmentsTable,
+} from "@/components/records/enrollments-list";
+import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PAGE_SIZE,
   parseOptionalString,
@@ -32,7 +21,10 @@ import {
 } from "@/lib/admin/list-params";
 import { requirePermission } from "@/lib/auth/session";
 import { listCourses } from "@/lib/records/courses/queries";
-import { listEnrollmentsPaged } from "@/lib/records/enrollments/queries";
+import {
+  countEnrollmentsByStatus,
+  listEnrollmentsPaged,
+} from "@/lib/records/enrollments/queries";
 import {
   ENROLLMENT_STATUS_LABELS,
   type EnrollmentFormInput,
@@ -68,23 +60,26 @@ async function EnrollmentsContent({
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize);
 
-  const [result, courses] = await Promise.all([
+  const [result, courses, statusCounts] = await Promise.all([
     listEnrollmentsPaged({ q, status, courseId, page, pageSize }),
     listCourses(),
+    countEnrollmentsByStatus(courseId),
   ]);
   const hasActiveFilters = Boolean(
     q || status || courseId || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const emptyTitle = hasActiveFilters
-    ? "Nenhuma matrícula encontrada"
-    : "Nenhuma matrícula ainda";
-  const emptyMessage = hasActiveFilters
-    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-    : "Crie a primeira matrícula para vincular alunos aos cursos.";
-  const emptyAction = hasActiveFilters
-    ? { href: "/admin/matriculas", label: "Limpar filtros" }
-    : { href: "/admin/matriculas/nova", label: "Nova matrícula" };
-  const emptyIcon = ClipboardList;
+  const empty = {
+    title: hasActiveFilters
+      ? "Nenhuma matrícula encontrada"
+      : "Nenhuma matrícula ainda",
+    message: hasActiveFilters
+      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
+      : "Crie a primeira matrícula para vincular alunos aos cursos.",
+    icon: ClipboardList,
+    action: hasActiveFilters
+      ? { href: "/admin/matriculas", label: "Limpar filtros" }
+      : { href: "/admin/matriculas/nova", label: "Nova matrícula" },
+  };
 
   return (
     <>
@@ -96,6 +91,12 @@ async function EnrollmentsContent({
             Nova matrícula
           </Button>
         }
+      />
+
+      <EnrollmentStatusShortcuts
+        counts={statusCounts}
+        active={status}
+        keep={{ q: q || undefined, curso: courseId }}
       />
 
       <DataPanel
@@ -136,100 +137,11 @@ async function EnrollmentsContent({
         }
       >
         <div className="md:hidden">
-          {result.items.length === 0 ? (
-            <ListMobileEmpty
-              title={emptyTitle}
-              message={emptyMessage}
-              icon={emptyIcon}
-              action={emptyAction}
-            />
-          ) : (
-            <ListMobileList>
-              {result.items.map((enrollment) => (
-                <ListMobileCard
-                  key={enrollment.id}
-                  title={enrollment.student?.full_name ?? "—"}
-                  subtitle={enrollment.course?.name ?? "—"}
-                  href={`/admin/matriculas/${enrollment.id}`}
-                  meta={
-                    <>
-                      <Badge
-                        variant={
-                          enrollment.status === "active" ? "success" : "neutral"
-                        }
-                      >
-                        {ENROLLMENT_STATUS_LABELS[enrollment.status]}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(enrollment.enrolled_at).toLocaleDateString(
-                          "pt-BR",
-                        )}
-                      </span>
-                    </>
-                  }
-                />
-              ))}
-            </ListMobileList>
-          )}
+          <EnrollmentsMobileList enrollments={result.items} empty={empty} />
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Aluno</TableHead>
-                <TableHead>Curso</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Matriculado em</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5}>
-                    <ListEmptyState
-                      title={emptyTitle}
-                      message={emptyMessage}
-                      icon={emptyIcon}
-                      action={emptyAction}
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.items.map((enrollment) => (
-                  <TableRow key={enrollment.id}>
-                    <TableCell className="font-medium">
-                      {enrollment.student?.full_name ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {enrollment.course?.name ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          enrollment.status === "active" ? "success" : "neutral"
-                        }
-                      >
-                        {ENROLLMENT_STATUS_LABELS[enrollment.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {new Date(enrollment.enrolled_at).toLocaleDateString(
-                        "pt-BR",
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ListDetailButton
-                        href={`/admin/matriculas/${enrollment.id}`}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <EnrollmentsTable enrollments={result.items} empty={empty} />
         </div>
 
         <ListPagination
