@@ -13,7 +13,7 @@ export async function AdminSidebar() {
     <SidebarPanel
       displayName={session.fullName ?? session.email}
       allowedHrefs={allowedHrefs}
-      notifications={<NotificationBell side="right" align="start" />}
+      notifications={<NotificationBell layout="row" side="right" align="end" />}
     />
   );
 }

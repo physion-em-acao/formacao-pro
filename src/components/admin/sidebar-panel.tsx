@@ -68,32 +68,29 @@ export function SidebarPanel({
             showWordmark={!compact}
             className={cn(compact && "justify-center")}
           />
-          <div className={cn("flex items-center gap-1", compact && "flex-col")}>
-            {notifications}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="hidden text-muted-foreground md:inline-flex"
-              aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-              aria-pressed={collapsed ? "true" : "false"}
-              onClick={toggleCollapsed}
-            >
-              {collapsed ? (
-                <PanelLeftOpen
-                  size={ICON_SIZE.sm}
-                  strokeWidth={ICON_STROKE}
-                  absoluteStrokeWidth
-                />
-              ) : (
-                <PanelLeftClose
-                  size={ICON_SIZE.sm}
-                  strokeWidth={ICON_STROKE}
-                  absoluteStrokeWidth
-                />
-              )}
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="hidden text-muted-foreground md:inline-flex"
+            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+            aria-pressed={collapsed ? "true" : "false"}
+            onClick={toggleCollapsed}
+          >
+            {collapsed ? (
+              <PanelLeftOpen
+                size={ICON_SIZE.sm}
+                strokeWidth={ICON_STROKE}
+                absoluteStrokeWidth
+              />
+            ) : (
+              <PanelLeftClose
+                size={ICON_SIZE.sm}
+                strokeWidth={ICON_STROKE}
+                absoluteStrokeWidth
+              />
+            )}
+          </Button>
         </div>
 
         <div className="flex flex-col items-center gap-2 text-center">
@@ -125,6 +122,7 @@ export function SidebarPanel({
       </div>
 
       <div className="mt-auto space-y-3 px-0.5 pt-4 pb-1">
+        {notifications}
         <ThemeToggle compact={compact} className={cn(!compact && "w-full")} />
         <form action={signOut}>
           <Button

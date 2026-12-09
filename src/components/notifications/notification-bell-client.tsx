@@ -1,11 +1,8 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
-import { Bell } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
-import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
 import {
   loadNotificationFeed,
   markAllNotificationsRead,
@@ -14,11 +11,19 @@ import {
 import type { NotificationFeed, NotificationItem } from "@/lib/notifications/types";
 
 import { NotificationList } from "./notification-list";
+import {
+  NotificationTrigger,
+  type NotificationTriggerLayout,
+} from "./notification-trigger";
 
-interface NotificationBellClientProps {
-  initialFeed: NotificationFeed;
+export interface NotificationBellPlacement {
+  layout?: NotificationTriggerLayout;
   side?: "bottom" | "right";
   align?: "start" | "end";
+}
+
+interface NotificationBellClientProps extends NotificationBellPlacement {
+  initialFeed: NotificationFeed;
 }
 
 function markLocally(feed: NotificationFeed, id?: string): NotificationFeed {
@@ -34,6 +39,7 @@ function markLocally(feed: NotificationFeed, id?: string): NotificationFeed {
 
 export function NotificationBellClient({
   initialFeed,
+  layout = "icon",
   side = "bottom",
   align = "end",
 }: NotificationBellClientProps) {
@@ -71,34 +77,10 @@ export function NotificationBellClient({
   }
 
   const { unreadCount } = feed;
-  const badge = unreadCount > 9 ? "9+" : String(unreadCount);
-  const label =
-    unreadCount > 0 ? `Notificações (${unreadCount} não lidas)` : "Notificações";
 
   return (
     <Popover.Root open={open} onOpenChange={handleOpenChange}>
-      <Popover.Trigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="relative text-muted-foreground"
-            aria-label={label}
-            title="Notificações"
-          />
-        }
-      >
-        <Bell size={ICON_SIZE.md} strokeWidth={ICON_STROKE} absoluteStrokeWidth />
-        {unreadCount > 0 ? (
-          <span
-            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] leading-none font-semibold text-primary-foreground"
-            aria-hidden
-          >
-            {badge}
-          </span>
-        ) : null}
-      </Popover.Trigger>
+      <NotificationTrigger layout={layout} unreadCount={unreadCount} />
 
       <Popover.Portal>
         <Popover.Positioner side={side} align={align} sideOffset={8} className="z-50">
