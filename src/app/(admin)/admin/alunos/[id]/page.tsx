@@ -1,28 +1,25 @@
 import { notFound } from "next/navigation";
 
 import { AdminRoute } from "@/components/admin/admin-route";
-import { PageHeader } from "@/components/admin/page-header";
-import { StudentForm } from "@/components/records/student-form";
-import {
-  StudentEnrollmentsPanel,
-  StudentIdentityHeader,
-  StudentLatestInvoiceStrip,
-  StudentPaymentsPanel,
-} from "@/components/records/student-profile-panels";
+import { EnrollmentsPanel } from "@/components/records/student-profile/enrollments-panel";
+import { PaymentsPanel } from "@/components/records/student-profile/payments-panel";
+import { ProfileHero } from "@/components/records/student-profile/profile-hero";
+import { SituationStrip } from "@/components/records/student-profile/situation-strip";
 import { requirePermission } from "@/lib/auth/session";
 import { getStudentProfile } from "@/lib/records/students/queries";
+import { getStudentSituation } from "@/lib/records/students/situation";
 
-export default function EditStudentPage({
+export default function StudentDetailPage({
   params,
 }: PageProps<"/admin/alunos/[id]">) {
   return (
     <AdminRoute>
-      <EditStudentContent params={params} />
+      <StudentDetailContent params={params} />
     </AdminRoute>
   );
 }
 
-async function EditStudentContent({
+async function StudentDetailContent({
   params,
 }: Pick<PageProps<"/admin/alunos/[id]">, "params">) {
   await requirePermission("records:view");
@@ -34,45 +31,25 @@ async function EditStudentContent({
   }
 
   const { student } = profile;
+  const situation = getStudentSituation(profile);
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <PageHeader
-        title={student.full_name}
-        description="Perfil operacional do aluno — fatura, acesso e cadastro."
+    <div className="mx-auto mb-10 w-full max-w-5xl">
+      <ProfileHero student={student} status={situation.status} />
+
+      <SituationStrip
+        situation={situation}
+        paymentsAvailable={profile.paymentsAvailable}
+        enrollmentCount={profile.enrollments.length}
       />
 
-      <StudentIdentityHeader profile={profile} />
-      <StudentLatestInvoiceStrip profile={profile} />
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
-        <StudentEnrollmentsPanel profile={profile} />
-        <StudentPaymentsPanel profile={profile} />
+      <div className="space-y-6">
+        <EnrollmentsPanel enrollments={profile.enrollments} />
+        <PaymentsPanel
+          payments={profile.payments}
+          available={profile.paymentsAvailable}
+        />
       </div>
-
-      <section className="mt-8 mb-10">
-        <details className="group overflow-hidden rounded-2xl border border-border-subtle bg-card shadow-panel">
-          <summary className="cursor-pointer list-none px-5 py-4 transition-colors hover:bg-surface-elevated/40 marker:content-none sm:px-6 sm:py-5 [&::-webkit-details-marker]:hidden">
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <h2 className="text-base font-medium tracking-tight text-foreground">
-                  Editar cadastro
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Atualize dados pessoais, endereço e preferências de contato.
-                </p>
-              </div>
-              <span className="inline-flex h-9 shrink-0 items-center rounded-xl border border-border-subtle bg-surface-elevated/60 px-3 text-xs font-medium text-foreground">
-                <span className="group-open:hidden">Abrir formulário</span>
-                <span className="hidden group-open:inline">Recolher</span>
-              </span>
-            </div>
-          </summary>
-          <div className="border-t border-border-subtle bg-surface-elevated/20 px-5 py-6 sm:px-6 sm:py-7">
-            <StudentForm student={student} embedded />
-          </div>
-        </details>
-      </section>
     </div>
   );
 }

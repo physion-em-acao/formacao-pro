@@ -9,19 +9,23 @@ import { createClient } from "@/lib/supabase/server";
 
 import { studentFormSchema, type StudentFormInput } from "./schemas";
 
+function digitsOrNull(value: string): string | null {
+  return emptyToNull(value.replace(/\D/g, ""));
+}
+
 function toStudentPayload(data: StudentFormInput) {
   return {
     full_name: data.full_name,
     email: data.email.toLowerCase(),
-    phone: emptyToNull(data.phone),
-    cpf: emptyToNull(data.cpf),
+    phone: digitsOrNull(data.phone),
+    cpf: digitsOrNull(data.cpf),
     address_street: emptyToNull(data.address_street),
     address_number: emptyToNull(data.address_number),
     address_complement: emptyToNull(data.address_complement),
     address_neighborhood: emptyToNull(data.address_neighborhood),
     address_city: emptyToNull(data.address_city),
-    address_state: emptyToNull(data.address_state),
-    address_postal_code: emptyToNull(data.address_postal_code),
+    address_state: emptyToNull(data.address_state.toUpperCase()),
+    address_postal_code: digitsOrNull(data.address_postal_code),
     status: data.status,
     email_opt_in: data.email_opt_in,
     whatsapp_opt_in: data.whatsapp_opt_in,

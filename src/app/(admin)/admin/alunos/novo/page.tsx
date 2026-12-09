@@ -15,12 +15,12 @@ async function NewStudentContent() {
   await requirePermission("records:view");
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-4xl pb-10">
       <PageHeader
         title="Novo aluno"
         description="Cadastre um aluno manualmente."
       />
       <StudentForm />
-    </>
+    </div>
   );
 }

@@ -1,121 +1,70 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Mail, MapPin, MessageCircle, Settings2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
-import { AdminSelectField } from "@/components/admin/admin-select-field";
-import { FormFooterActions } from "@/components/admin/form-footer-actions";
-import {
-  formFullWidthClassName,
-  formSurfaceClassName,
-} from "@/components/admin/form-styles";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { SegmentedChoice, ToggleCard } from "@/components/admin/form/form-controls";
+import { Field, FormSection } from "@/components/admin/form/form-section";
+import { FormShell } from "@/components/admin/form/form-shell";
+import { withMask } from "@/components/admin/form/with-mask";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  createStudent,
-  updateStudent,
-} from "@/lib/records/students/actions";
+import { createStudent, updateStudent } from "@/lib/records/students/actions";
+import { maskCpf, maskPhone, maskPostalCode } from "@/lib/records/students/format";
 import type { Student } from "@/lib/records/students/queries";
 import {
+  STUDENT_STATUS_LABELS,
   studentFormSchema,
   type StudentFormInput,
 } from "@/lib/records/students/schemas";
-import { cn } from "@/lib/utils";
 
 interface StudentFormProps {
   student?: Student;
   backHref?: string;
-  /** Sem card externo — útil dentro de painéis/accordion. */
-  embedded?: boolean;
 }
 
-function FormSection({
-  title,
-  description,
-  children,
-  className,
-}: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={cn(
-        "rounded-2xl border border-border-subtle/80 bg-surface-elevated/35 p-4 sm:p-5",
-        className,
-      )}
-    >
-      <header className="mb-4">
-        <h3 className="text-sm font-medium text-foreground">{title}</h3>
-        {description ? (
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        ) : null}
-      </header>
-      <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
-        {children}
-      </div>
-    </section>
-  );
+const STATUS_OPTIONS = (
+  Object.keys(STUDENT_STATUS_LABELS) as Array<StudentFormInput["status"]>
+).map((value) => ({ value, label: STUDENT_STATUS_LABELS[value] }));
+
+function defaultValues(student?: Student): StudentFormInput {
+  return {
+    full_name: student?.full_name ?? "",
+    email: student?.email ?? "",
+    phone: maskPhone(student?.phone ?? ""),
+    cpf: maskCpf(student?.cpf ?? ""),
+    address_street: student?.address_street ?? "",
+    address_number: student?.address_number ?? "",
+    address_complement: student?.address_complement ?? "",
+    address_neighborhood: student?.address_neighborhood ?? "",
+    address_city: student?.address_city ?? "",
+    address_state: student?.address_state ?? "",
+    address_postal_code: maskPostalCode(student?.address_postal_code ?? ""),
+    status: student?.status ?? "active",
+    email_opt_in: student?.email_opt_in ?? true,
+    whatsapp_opt_in: student?.whatsapp_opt_in ?? false,
+    eduzz_buyer_id: student?.eduzz_buyer_id ?? "",
+    notes: student?.notes ?? "",
+  };
 }
 
-function Field({
-  label,
-  error,
-  className,
-  children,
-}: {
-  label: string;
-  error?: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label>{label}</Label>
-      {children}
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-    </div>
-  );
-}
-
-export function StudentForm({
-  student,
-  backHref = "/admin/alunos",
-  embedded = false,
-}: StudentFormProps) {
+export function StudentForm({ student, backHref = "/admin/alunos" }: StudentFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const form = useForm<StudentFormInput>({
     resolver: zodResolver(studentFormSchema),
-    defaultValues: {
-      full_name: student?.full_name ?? "",
-      email: student?.email ?? "",
-      phone: student?.phone ?? "",
-      cpf: student?.cpf ?? "",
-      address_street: student?.address_street ?? "",
-      address_number: student?.address_number ?? "",
-      address_complement: student?.address_complement ?? "",
-      address_neighborhood: student?.address_neighborhood ?? "",
-      address_city: student?.address_city ?? "",
-      address_state: student?.address_state ?? "",
-      address_postal_code: student?.address_postal_code ?? "",
-      status: student?.status ?? "active",
-      email_opt_in: student?.email_opt_in ?? true,
-      whatsapp_opt_in: student?.whatsapp_opt_in ?? false,
-      eduzz_buyer_id: student?.eduzz_buyer_id ?? "",
-      notes: student?.notes ?? "",
-    },
+    defaultValues: defaultValues(student),
   });
+  const { errors, isDirty } = form.formState;
+  const { register } = form;
+  const [emailOptIn, whatsappOptIn, status] = useWatch({
+    control: form.control,
+    name: ["email_opt_in", "whatsapp_opt_in", "status"],
+  });
+  const isEdit = Boolean(student);
 
   const onSubmit = form.handleSubmit((values) => {
     startTransition(async () => {
@@ -133,159 +82,157 @@ export function StudentForm({
     });
   });
 
-  const fields = (
-    <>
-      {form.formState.errors.root ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {form.formState.errors.root.message}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      <FormSection
-        title="Dados pessoais"
-        description="Identificação principal do aluno."
-      >
-        <Field
-          label="Nome completo"
-          error={form.formState.errors.full_name?.message}
-          className="sm:col-span-2"
-        >
-          <Input {...form.register("full_name")} />
-        </Field>
-        <Field
-          label="E-mail"
-          error={form.formState.errors.email?.message}
-        >
-          <Input type="email" {...form.register("email")} />
-        </Field>
-        <Field label="Telefone">
-          <Input {...form.register("phone")} />
-        </Field>
-        <Field label="CPF">
-          <Input
-            inputMode="numeric"
-            placeholder="000.000.000-00"
-            {...form.register("cpf")}
-          />
-        </Field>
-        <Field label="Status">
-          <AdminSelectField
-            value={form.watch("status")}
-            onValueChange={(value) =>
-              form.setValue("status", value as StudentFormInput["status"], {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-            }
-            options={[
-              { value: "active", label: "Ativo" },
-              { value: "inactive", label: "Inativo" },
-            ]}
-          />
-        </Field>
-      </FormSection>
-
-      <FormSection
-        title="Endereço"
-        description="Usado em comunicação e conferência com a Eduzz."
-      >
-        <Field label="Rua / logradouro" className="sm:col-span-2">
-          <Input {...form.register("address_street")} />
-        </Field>
-        <Field label="Número">
-          <Input {...form.register("address_number")} />
-        </Field>
-        <Field label="Complemento">
-          <Input {...form.register("address_complement")} />
-        </Field>
-        <Field label="Bairro">
-          <Input {...form.register("address_neighborhood")} />
-        </Field>
-        <Field label="CEP">
-          <Input
-            inputMode="numeric"
-            placeholder="00000-000"
-            {...form.register("address_postal_code")}
-          />
-        </Field>
-        <Field label="Cidade">
-          <Input {...form.register("address_city")} />
-        </Field>
-        <Field label="UF">
-          <Input
-            maxLength={2}
-            placeholder="SP"
-            className="uppercase"
-            {...form.register("address_state")}
-          />
-        </Field>
-      </FormSection>
-
-      <FormSection
-        title="Integração e preferências"
-        description="Vínculo Eduzz e consentimentos de contato."
-      >
-        <Field label="ID comprador Eduzz" className="sm:col-span-2">
-          <Input {...form.register("eduzz_buyer_id")} />
-        </Field>
-        <div className="flex flex-col gap-3 rounded-xl border border-border-subtle/70 bg-card/50 px-3.5 py-3.5 sm:col-span-2 sm:flex-row sm:items-center sm:gap-6">
-          <label className="flex items-center gap-2.5 text-sm text-foreground">
-            <Checkbox
-              checked={form.watch("email_opt_in")}
-              onCheckedChange={(checked) =>
-                form.setValue("email_opt_in", checked === true)
-              }
-            />
-            Aceita e-mail marketing
-          </label>
-          <label className="flex items-center gap-2.5 text-sm text-foreground">
-            <Checkbox
-              checked={form.watch("whatsapp_opt_in")}
-              onCheckedChange={(checked) =>
-                form.setValue("whatsapp_opt_in", checked === true)
-              }
-            />
-            Aceita WhatsApp
-          </label>
-        </div>
-        <Field label="Observações" className="sm:col-span-2">
-          <Textarea rows={4} {...form.register("notes")} />
-        </Field>
-      </FormSection>
-    </>
-  );
-
-  if (embedded) {
-    return (
-      <form onSubmit={onSubmit} className="flex w-full flex-col gap-5">
-        {fields}
-        <div className="sticky bottom-0 z-10 -mx-1 border-t border-border-subtle/80 bg-card/95 px-1 pt-4 pb-1 backdrop-blur-sm">
-          <FormFooterActions backHref={backHref}>
-            <Button type="submit" disabled={pending}>
-              {pending
-                ? "Salvando..."
-                : student
-                  ? "Salvar alterações"
-                  : "Criar aluno"}
-            </Button>
-          </FormFooterActions>
-        </div>
-      </form>
-    );
-  }
-
   return (
-    <form onSubmit={onSubmit} className={formSurfaceClassName}>
-      <div className={cn("flex flex-col gap-5", formFullWidthClassName)}>
-        {fields}
-      </div>
-      <FormFooterActions backHref={backHref}>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Salvando..." : student ? "Salvar alterações" : "Criar aluno"}
-        </Button>
-      </FormFooterActions>
-    </form>
+    <FormShell
+      onSubmit={onSubmit}
+      backHref={backHref}
+      submitLabel={isEdit ? "Salvar alterações" : "Criar aluno"}
+      pending={pending}
+      isDirty={isDirty}
+      isEdit={isEdit}
+      rootError={errors.root?.message}
+      createHint="Preencha os dados do aluno"
+    >
+        <FormSection
+          icon={UserRound}
+          title="Dados pessoais"
+          description="Como o aluno é identificado no painel e na Eduzz."
+        >
+          <Field id="full_name" label="Nome completo" error={errors.full_name?.message}>
+            <Input id="full_name" autoComplete="name" {...register("full_name")} />
+          </Field>
+          <Field id="email" label="E-mail" error={errors.email?.message} span={3}>
+            <Input id="email" type="email" autoComplete="email" {...register("email")} />
+          </Field>
+          <Field
+            id="phone"
+            label="Celular / telefone"
+            hint="Com DDD — usado no WhatsApp."
+            error={errors.phone?.message}
+            span={3}
+          >
+            <Input
+              id="phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="(11) 91234-5678"
+              {...withMask(register("phone"), maskPhone)}
+            />
+          </Field>
+          <Field id="cpf" label="CPF" error={errors.cpf?.message} span={3}>
+            <Input
+              id="cpf"
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              {...withMask(register("cpf"), maskCpf)}
+            />
+          </Field>
+        </FormSection>
+
+        <FormSection
+          icon={MapPin}
+          title="Endereço"
+          description="Opcional. Ajuda na conferência de dados com a Eduzz."
+        >
+          <Field id="cep" label="CEP" error={errors.address_postal_code?.message} span={2}>
+            <Input
+              id="cep"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              placeholder="00000-000"
+              {...withMask(register("address_postal_code"), maskPostalCode)}
+            />
+          </Field>
+          <Field id="street" label="Rua / logradouro" span={4}>
+            <Input id="street" autoComplete="address-line1" {...register("address_street")} />
+          </Field>
+          <Field id="number" label="Número" span={2}>
+            <Input id="number" {...register("address_number")} />
+          </Field>
+          <Field id="complement" label="Complemento" span={4}>
+            <Input
+              id="complement"
+              placeholder="Apto, bloco, sala…"
+              autoComplete="address-line2"
+              {...register("address_complement")}
+            />
+          </Field>
+          <Field id="neighborhood" label="Bairro" span={3}>
+            <Input id="neighborhood" {...register("address_neighborhood")} />
+          </Field>
+          <Field id="city" label="Cidade" span={2}>
+            <Input id="city" autoComplete="address-level2" {...register("address_city")} />
+          </Field>
+          <Field id="state" label="UF" span={1}>
+            <Input
+              id="state"
+              maxLength={2}
+              placeholder="SP"
+              autoComplete="address-level1"
+              className="uppercase"
+              {...register("address_state")}
+            />
+          </Field>
+        </FormSection>
+
+        <FormSection
+          icon={MessageCircle}
+          title="Comunicação"
+          description="Canais de contato autorizados pelo aluno."
+        >
+          <ToggleCard
+            icon={Mail}
+            title="E-mail marketing"
+            description="Recebe campanhas e novidades por e-mail."
+            checked={emailOptIn}
+            onCheckedChange={(checked) =>
+              form.setValue("email_opt_in", checked, { shouldDirty: true })
+            }
+          />
+          <ToggleCard
+            icon={MessageCircle}
+            title="WhatsApp"
+            description="Pode receber mensagens no WhatsApp."
+            checked={whatsappOptIn}
+            onCheckedChange={(checked) =>
+              form.setValue("whatsapp_opt_in", checked, { shouldDirty: true })
+            }
+          />
+        </FormSection>
+
+        <FormSection
+          icon={Settings2}
+          title="Administrativo"
+          description="Uso interno da equipe — não aparece para o aluno."
+        >
+          <Field id="status" label="Cadastro" span={3}>
+            <SegmentedChoice
+              label="Status do cadastro"
+              value={status}
+              options={STATUS_OPTIONS}
+              onChange={(value) =>
+                form.setValue("status", value, { shouldDirty: true, shouldValidate: true })
+              }
+            />
+          </Field>
+          <Field
+            id="eduzz_buyer_id"
+            label="ID comprador Eduzz"
+            hint="Preenchido pela sincronização."
+            span={3}
+          >
+            <Input id="eduzz_buyer_id" {...register("eduzz_buyer_id")} />
+          </Field>
+          <Field id="notes" label="Observações">
+            <Textarea
+              id="notes"
+              rows={3}
+              placeholder="Combinados, histórico de atendimento…"
+              {...register("notes")}
+            />
+          </Field>
+        </FormSection>
+    </FormShell>
   );
 }

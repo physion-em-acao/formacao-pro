@@ -2,6 +2,7 @@ import { ChevronRight, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 
 import { DataPanel } from "@/components/admin/data-panel";
+import { InitialsAvatar } from "@/components/admin/initials-avatar";
 import { ListEmptyState } from "@/components/admin/list-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
@@ -21,13 +22,6 @@ const ATTENTION_STATUS: Partial<
 const relativeFormatter = new Intl.RelativeTimeFormat("pt-BR", {
   numeric: "auto",
 });
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const first = parts[0]?.[0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
-  return `${first}${last}`.toUpperCase() || "?";
-}
 
 function formatRelative(iso: string): string {
   const diffMs = new Date(iso).getTime() - Date.now();
@@ -71,12 +65,7 @@ function BuyerRow({ buyer }: { buyer: RecentBuyer }) {
         href={`/admin/alunos/${buyer.studentId}`}
         className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-elevated/50 focus-visible:bg-surface-elevated/60 focus-visible:outline-none sm:gap-4"
       >
-        <span
-          aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-sm font-semibold tracking-tight text-success-foreground"
-        >
-          {initials(buyer.fullName)}
-        </span>
+        <InitialsAvatar name={buyer.fullName} />
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

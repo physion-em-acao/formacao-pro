@@ -18,6 +18,7 @@ export type StudentListItem = Student & {
   enrollments: Array<{
     id: string;
     status: EnrollmentStatus;
+    expires_at: string | null;
     course: { id: string; name: string } | null;
   }>;
 };
@@ -80,7 +81,7 @@ export async function listStudentsPaged(
   let query = supabase
     .from("students")
     .select(
-      "*, enrollments(id, status, course:courses(id, name))",
+      "*, enrollments(id, status, expires_at, course:courses(id, name))",
       { count: "exact" },
     )
     .order("full_name");
@@ -155,11 +156,6 @@ export type StudentProfile = {
   enrollments: StudentEnrollmentSummary[];
   payments: StudentPaymentHistoryItem[];
   paymentsAvailable: boolean;
-  /** Datas da última fatura paga (espelho MyEduzz). */
-  latestSaleCreatedAt: string | null;
-  latestPaidAt: string | null;
-  latestCreditedAt: string | null;
-  latestDueAt: string | null;
 };
 
 function compareIsoDesc(a: string | null, b: string | null): number {
@@ -279,20 +275,7 @@ export async function getStudentProfile(
       .sort((a, b) => compareIsoDesc(a.paid_at, b.paid_at));
   }
 
-  const latestPaid = payments.find(
-    (row) => row.status === "paid" && row.paid_at,
-  ) ?? payments.find((row) => row.paid_at) ?? null;
-
-  return {
-    student,
-    enrollments,
-    payments,
-    paymentsAvailable,
-    latestSaleCreatedAt: latestPaid?.sale_created_at ?? null,
-    latestPaidAt: latestPaid?.paid_at ?? null,
-    latestCreditedAt: latestPaid?.credit_at ?? null,
-    latestDueAt: latestPaid?.due_at ?? null,
-  };
+  return { student, enrollments, payments, paymentsAvailable };
 }
 
 /** Alunos com ao menos uma matrícula ativa (fonte de verdade operacional). */

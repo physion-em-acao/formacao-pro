@@ -4,25 +4,14 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
-import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { ListDetailButton } from "@/components/admin/list-row-actions";
 import { PageHeader } from "@/components/admin/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { StudentStatusShortcuts } from "@/components/records/student-status-shortcuts";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  StudentsMobileList,
+  StudentsTable,
+} from "@/components/records/students-list";
+import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PAGE_SIZE,
   parseOptionalString,
@@ -36,6 +25,7 @@ import {
   ENROLLMENT_STATUS_LABELS,
   type EnrollmentFormInput,
 } from "@/lib/records/enrollments/schemas";
+import { countStudentsByEnrollmentStatus } from "@/lib/records/enrollments/queries";
 import { listStudentsPaged } from "@/lib/records/students/queries";
 import {
   STUDENT_STATUS_LABELS,
@@ -49,15 +39,6 @@ const STUDENT_STATUSES = Object.keys(
 const ENROLLMENT_STATUSES = Object.keys(
   ENROLLMENT_STATUS_LABELS,
 ) as Array<EnrollmentFormInput["status"]>;
-
-function enrollmentBadgeVariant(
-  status: EnrollmentFormInput["status"],
-): "success" | "warning" | "neutral" | "destructive" {
-  if (status === "active") return "success";
-  if (status === "expired") return "warning";
-  if (status === "cancelled") return "destructive";
-  return "neutral";
-}
 
 export default function StudentsPage({
   searchParams,
@@ -91,7 +72,7 @@ async function StudentsContent({
   const page = parsePage(params.page);
   const pageSize = parsePageSize(params.pageSize);
 
-  const [result, courses] = await Promise.all([
+  const [result, courses, statusCounts] = await Promise.all([
     listStudentsPaged({
       q,
       status,
@@ -101,6 +82,7 @@ async function StudentsContent({
       pageSize,
     }),
     listCourses(),
+    countStudentsByEnrollmentStatus(),
   ]);
   const hasActiveFilters = Boolean(
     q ||
@@ -118,16 +100,27 @@ async function StudentsContent({
   const emptyAction = hasActiveFilters
     ? { href: "/admin/alunos", label: "Limpar filtros" }
     : { href: "/admin/alunos/novo", label: "Novo aluno" };
-  const emptyIcon = Users;
+  const empty = {
+    title: emptyTitle,
+    message: emptyMessage,
+    icon: Users,
+    action: emptyAction,
+  };
 
   return (
     <>
       <PageHeader
         title="Alunos"
-        description="Cadastro de alunos, preferências de comunicação e consentimento."
+        description="Situação das matrículas, acesso e contato de cada aluno."
         actions={
           <Button render={<Link href="/admin/alunos/novo" />}>Novo aluno</Button>
         }
+      />
+
+      <StudentStatusShortcuts
+        counts={statusCounts}
+        active={enrollmentStatus}
+        keep={{ q: q || undefined, status, curso: courseId }}
       />
 
       <DataPanel
@@ -178,126 +171,11 @@ async function StudentsContent({
         }
       >
         <div className="md:hidden">
-          {result.items.length === 0 ? (
-            <ListMobileEmpty
-              title={emptyTitle}
-              message={emptyMessage}
-              icon={emptyIcon}
-              action={emptyAction}
-            />
-          ) : (
-            <ListMobileList>
-              {result.items.map((student) => (
-                <ListMobileCard
-                  key={student.id}
-                  title={student.full_name}
-                  subtitle={student.email}
-                  href={`/admin/alunos/${student.id}`}
-                  meta={
-                    <>
-                      <Badge
-                        variant={
-                          student.status === "active" ? "success" : "neutral"
-                        }
-                      >
-                        {STUDENT_STATUS_LABELS[student.status]}
-                      </Badge>
-                      {(student.enrollments ?? []).slice(0, 2).map((enrollment) => (
-                        <Badge
-                          key={enrollment.id}
-                          variant={enrollmentBadgeVariant(enrollment.status)}
-                        >
-                          {ENROLLMENT_STATUS_LABELS[enrollment.status]}
-                          {enrollment.course?.name
-                            ? ` · ${enrollment.course.name}`
-                            : ""}
-                        </Badge>
-                      ))}
-                    </>
-                  }
-                />
-              ))}
-            </ListMobileList>
-          )}
+          <StudentsMobileList students={result.items} empty={empty} />
         </div>
 
         <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>E-mail</TableHead>
-                <TableHead>Cadastro</TableHead>
-                <TableHead>Matrículas</TableHead>
-                <TableHead>E-mail marketing</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6}>
-                    <ListEmptyState
-                      title={emptyTitle}
-                      message={emptyMessage}
-                      icon={emptyIcon}
-                      action={emptyAction}
-                      compact
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                result.items.map((student) => (
-                  <TableRow key={student.id}>
-                    <TableCell className="font-medium">
-                      {student.full_name}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {student.email}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          student.status === "active" ? "success" : "neutral"
-                        }
-                      >
-                        {STUDENT_STATUS_LABELS[student.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(student.enrollments ?? []).length === 0 ? (
-                          <span className="text-muted-foreground">—</span>
-                        ) : (
-                          (student.enrollments ?? []).map((enrollment) => (
-                            <Badge
-                              key={enrollment.id}
-                              variant={enrollmentBadgeVariant(
-                                enrollment.status,
-                              )}
-                            >
-                              {ENROLLMENT_STATUS_LABELS[enrollment.status]}
-                              {enrollment.course?.name
-                                ? ` · ${enrollment.course.name}`
-                                : ""}
-                            </Badge>
-                          ))
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {student.email_opt_in && !student.unsubscribed_at
-                        ? "Sim"
-                        : "Não"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ListDetailButton href={`/admin/alunos/${student.id}`} />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <StudentsTable students={result.items} empty={empty} />
         </div>
 
         <ListPagination
