@@ -7,7 +7,7 @@ import type { Database, Json } from "@/types/database";
 
 import { findCoursesForEvent, upsertEnrollment } from "./enrollments";
 import { normalizeEduzzEnvelope, parseEduzzEnvelope, resolveEnrollmentStatus } from "./normalize";
-import { upsertEduzzSaleLedger } from "./sales-ledger";
+import { syncEduzzSale } from "./sale-sync";
 import { resolveOrCreateStudent } from "./students";
 import type { EduzzNormalizedEvent, EduzzProcessResult } from "./types";
 
@@ -173,35 +173,14 @@ async function applyEduzzEvent(
     });
     enrollmentIds.push(enrollment.id);
 
-    const saleId = event.saleId ?? event.invoiceId ?? event.transactionId;
-    if (saleId && event.amountCents != null && event.amountCents >= 0) {
-      const ledgerStatus =
-        mapped === "active" || mapped === "completed"
-          ? "paid"
-          : mapped;
-      await upsertEduzzSaleLedger({
-        supabase,
-        eduzzSaleId: saleId,
-        courseId: course.id,
-        studentId: student.id,
-        enrollmentId: enrollment.id,
-        status: ledgerStatus,
-        amountCents: event.amountCents,
-        currency: event.currency,
-        paidAt: event.occurredAt,
-        saleCreatedAt: event.saleCreatedAt,
-        creditAt: event.creditAt,
-        dueAt: event.dueAt,
-        origin: {
-          utmSource: event.utmSource,
-          utmMedium: event.utmMedium,
-          utmCampaign: event.utmCampaign,
-          affiliateId: event.affiliateId,
-          affiliateName: event.affiliateName,
-          originLabel: event.originLabel,
-        },
-      });
-    }
+    await syncEduzzSale({
+      supabase,
+      event,
+      mapped,
+      courseId: course.id,
+      studentId: student.id,
+      enrollmentId: enrollment.id,
+    });
 
     await recordAudit(supabase, {
       actorId: null,

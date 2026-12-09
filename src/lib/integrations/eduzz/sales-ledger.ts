@@ -42,6 +42,49 @@ export function mapEduzzSaleLedgerStatus(
   return "other";
 }
 
+export interface EduzzSaleLedgerOutcome {
+  /** A venda passou a 'paid' nesta gravação (antes não existia ou tinha outro status). */
+  becamePaid: boolean;
+  /** Já existia outra venda paga do mesmo aluno + curso. */
+  isRenewal: boolean;
+}
+
+const NO_CHANGE: EduzzSaleLedgerOutcome = { becamePaid: false, isRenewal: false };
+
+async function readCurrentStatus(
+  supabase: SupabaseClient<Database>,
+  eduzzSaleId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("eduzz_sales")
+    .select("status")
+    .eq("eduzz_sale_id", eduzzSaleId)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data?.status ?? null;
+}
+
+export async function hasOtherPaidSale(
+  supabase: SupabaseClient<Database>,
+  params: { eduzzSaleId: string; studentId: string | null; courseId: string | null },
+): Promise<boolean> {
+  const { eduzzSaleId, studentId, courseId } = params;
+  if (!studentId || !courseId) return false;
+
+  const { data, error } = await supabase
+    .from("eduzz_sales")
+    .select("id")
+    .eq("student_id", studentId)
+    .eq("course_id", courseId)
+    .eq("status", "paid")
+    .neq("eduzz_sale_id", eduzzSaleId)
+    .limit(1);
+
+  if (error) throw new Error(error.message);
+  return (data?.length ?? 0) > 0;
+}
+
 export async function upsertEduzzSaleLedger(params: {
   supabase: SupabaseClient<Database>;
   eduzzSaleId: string;
@@ -56,7 +99,7 @@ export async function upsertEduzzSaleLedger(params: {
   creditAt?: string | null;
   dueAt?: string | null;
   origin?: SaleOriginAttribution | null;
-}): Promise<void> {
+}): Promise<EduzzSaleLedgerOutcome> {
   const {
     supabase,
     eduzzSaleId,
@@ -73,9 +116,12 @@ export async function upsertEduzzSaleLedger(params: {
     origin,
   } = params;
 
-  if (!eduzzSaleId || amountCents < 0) return;
+  if (!eduzzSaleId || amountCents < 0) return NO_CHANGE;
 
   const ledgerStatus = mapEduzzSaleLedgerStatus(status);
+  const becamePaid =
+    ledgerStatus === "paid" &&
+    (await readCurrentStatus(supabase, eduzzSaleId)) !== "paid";
   const row: Database["public"]["Tables"]["eduzz_sales"]["Insert"] = {
     eduzz_sale_id: eduzzSaleId,
     course_id: courseId,
@@ -112,4 +158,11 @@ export async function upsertEduzzSaleLedger(params: {
   if (error) {
     throw new Error(error.message);
   }
+
+  if (!becamePaid) return NO_CHANGE;
+
+  return {
+    becamePaid,
+    isRenewal: await hasOtherPaidSale(supabase, { eduzzSaleId, studentId, courseId }),
+  };
 }

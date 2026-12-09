@@ -1,6 +1,7 @@
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { PageHeader } from "@/components/admin/page-header";
+import { PushNotificationsCard } from "@/components/push/push-notifications-card";
 import { RulesForm } from "@/components/releases/rules-form";
 import { Badge } from "@/components/ui/badge";
 import { can } from "@/lib/auth/permissions";
@@ -9,6 +10,8 @@ import {
   getIntegrationStatuses,
   type IntegrationState,
 } from "@/lib/integrations/status";
+import { getVapidConfig } from "@/lib/push/config";
+import { canReceiveSalePush } from "@/lib/push/roles";
 import { listCommunicationRules } from "@/lib/releases/queries";
 
 const STATE_BADGE: Record<
@@ -36,6 +39,8 @@ async function SettingsContent() {
   const rules = await listCommunicationRules();
   const showIntegrations = can(session.role, "integrations:manage");
   const statuses = showIntegrations ? getIntegrationStatuses() : [];
+  const showSalePush = canReceiveSalePush(session.role);
+  const vapidPublicKey = showSalePush ? (getVapidConfig()?.publicKey ?? null) : null;
 
   return (
     <>
@@ -52,6 +57,19 @@ async function SettingsContent() {
           <RulesForm rules={rules} />
         </div>
       </DataPanel>
+
+      {showSalePush ? (
+        <section className="mt-6">
+          <DataPanel
+            title="Notificações no celular"
+            description="Avisos de novas vendas e renovações pagas na Eduzz, por aparelho."
+          >
+            <div className="p-4 lg:p-5">
+              <PushNotificationsCard publicKey={vapidPublicKey} />
+            </div>
+          </DataPanel>
+        </section>
+      ) : null}
 
       {showIntegrations ? (
         <section className="mt-6">
