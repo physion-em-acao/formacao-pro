@@ -1,6 +1,4 @@
-import { getAccessProgress } from "@/lib/records/students/access";
-
-const DAY_MS = 86_400_000;
+import { calendarDaysFromToday, getAccessProgress } from "@/lib/records/students/access";
 
 export type EnrollmentTimeline = {
   daysSinceEnrolled: number;
@@ -16,8 +14,8 @@ export function getEnrollmentTimeline(
   now: number = Date.now(),
 ): EnrollmentTimeline {
   return {
-    daysSinceEnrolled: Math.max(0, Math.floor((now - Date.parse(enrolledAt)) / DAY_MS)),
-    daysRemaining: expiresAt ? Math.floor((Date.parse(expiresAt) - now) / DAY_MS) : null,
+    daysSinceEnrolled: Math.max(0, -calendarDaysFromToday(enrolledAt, now)),
+    daysRemaining: expiresAt ? calendarDaysFromToday(expiresAt, now) : null,
     progress: getAccessProgress(enrolledAt, expiresAt, now),
   };
 }

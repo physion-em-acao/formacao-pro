@@ -40,7 +40,7 @@ export function StatCard({
         <p className="text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
           {label}
         </p>
-        <p className="mt-1 truncate text-lg leading-tight font-semibold tabular-nums tracking-tight text-foreground">
+        <p className="mt-1 text-lg leading-tight font-semibold tabular-nums tracking-tight text-balance break-words text-foreground">
           {value}
         </p>
         {hint ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p> : null}
@@ -51,8 +51,13 @@ export function StatCard({
 
 export function StatGrid({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section aria-label={label} className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {children}
-    </section>
+    <div className="@container mb-6">
+      <section
+        aria-label={label}
+        className="grid grid-cols-1 gap-3 @md:grid-cols-2 @4xl:grid-cols-4"
+      >
+        {children}
+      </section>
+    </div>
   );
 }

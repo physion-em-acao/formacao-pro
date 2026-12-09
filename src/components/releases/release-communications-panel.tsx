@@ -2,7 +2,10 @@ import { Megaphone } from "lucide-react";
 
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListEmptyState } from "@/components/admin/list-empty-state";
-import { formatInTimezone } from "@/components/releases/release-format";
+import {
+  formatInTimezone,
+  isCommunicationOverdue,
+} from "@/components/releases/release-format";
 import { Badge } from "@/components/ui/badge";
 import type { ReleaseCommunication } from "@/lib/releases/queries";
 import {
@@ -40,7 +43,8 @@ function CommunicationItem({
   timezone: string;
   isLast: boolean;
 }) {
-  const tone = STATUS_TONE[item.status] ?? "neutral";
+  const overdue = isCommunicationOverdue(item);
+  const tone = overdue ? "destructive" : (STATUS_TONE[item.status] ?? "neutral");
 
   return (
     <li className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-4 pb-6 last:pb-0">
@@ -61,12 +65,19 @@ function CommunicationItem({
             <p className="text-sm font-semibold tracking-tight text-foreground">
               {COMMUNICATION_TYPE_LABELS[item.communication_type]}
             </p>
-            <Badge variant={tone}>{COMMUNICATION_STATUS_LABELS[item.status]}</Badge>
+            <Badge variant={STATUS_TONE[item.status] ?? "neutral"}>
+              {COMMUNICATION_STATUS_LABELS[item.status]}
+            </Badge>
+            {overdue ? <Badge variant="destructive">Atrasada</Badge> : null}
           </div>
-          <p className="text-sm tabular-nums text-foreground">
-            <span className="text-muted-foreground">Agendada para </span>
-            {item.scheduled_at ? formatInTimezone(item.scheduled_at, timezone) : "Sem data"}
-          </p>
+          {item.scheduled_at ? (
+            <p className={cn("text-sm tabular-nums", overdue ? "text-destructive" : "text-foreground")}>
+              <span className="text-muted-foreground">Agendada para </span>
+              {formatInTimezone(item.scheduled_at, timezone)}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Sem data agendada</p>
+          )}
         </div>
         {item.sent_at ? (
           <p className="text-xs text-muted-foreground tabular-nums">

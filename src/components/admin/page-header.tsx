@@ -25,12 +25,3 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
     </header>
   );
 }
-
-export function PageSkeleton() {
-  return (
-    <div className="flex flex-col gap-4" aria-hidden>
-      <div className="h-8 w-64 animate-pulse rounded-xl bg-muted" />
-      <div className="h-40 animate-pulse rounded-2xl bg-muted" />
-    </div>
-  );
-}

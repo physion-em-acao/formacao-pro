@@ -19,6 +19,7 @@ import { ReleaseContentsPanel } from "@/components/releases/release-contents-pan
 import {
   describeDaysUntilLive,
   formatInTimezone,
+  formatTimezoneLabel,
   RELEASE_STATUS_TONE,
 } from "@/components/releases/release-format";
 import { Badge } from "@/components/ui/badge";
@@ -115,7 +116,7 @@ async function ReleaseDetailContent({
         actions={<ReleaseActions release={release} />}
         details={[
           { label: "Data da live", value: formatInTimezone(release.live_at, release.timezone) },
-          { label: "Fuso", value: release.timezone, title: release.timezone },
+          { label: "Fuso", value: formatTimezoneLabel(release.timezone), title: release.timezone },
           { label: "Professor", value: release.professor || "—" },
           { label: "Curso", value: courseName, title: courseName },
         ]}

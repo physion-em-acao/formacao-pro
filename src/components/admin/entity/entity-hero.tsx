@@ -61,7 +61,7 @@ export function EntityHero({
             {eyebrow ? (
               <p className="truncate text-xs font-medium text-muted-foreground">{eyebrow}</p>
             ) : null}
-            <h1 className="truncate text-[1.5rem] leading-tight font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+            <h1 className="text-balance break-words text-[1.5rem] leading-tight font-semibold tracking-tight text-foreground md:text-[1.75rem]">
               {title}
             </h1>
             {badges ? (

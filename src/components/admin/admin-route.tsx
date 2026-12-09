@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { PageSkeleton } from "./page-header";
+import { EntityLoading } from "@/components/admin/entity/entity-loading";
 
 /**
  * Envolve o conteúdo autenticado do painel.
@@ -8,5 +8,5 @@ import { PageSkeleton } from "./page-header";
  * para a navegação não bloquear e o shell estático poder ser exibido.
  */
 export function AdminRoute({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<PageSkeleton />}>{children}</Suspense>;
+  return <Suspense fallback={<EntityLoading />}>{children}</Suspense>;
 }

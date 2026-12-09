@@ -54,7 +54,7 @@ export function ListFilters({
       )}
     >
       {search ? (
-        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:min-w-[220px] lg:flex-1">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:min-w-[200px] lg:flex-1">
           <label
             htmlFor={search.name ?? "q"}
             className="text-xs text-muted-foreground"
@@ -75,7 +75,7 @@ export function ListFilters({
       {selects.map((select) => (
         <div
           key={select.name}
-          className="flex min-w-0 flex-col gap-1.5 lg:min-w-[160px] lg:flex-1"
+          className="flex min-w-0 flex-col gap-1.5 lg:min-w-[190px] lg:flex-1"
         >
           <label htmlFor={select.name} className="text-xs text-muted-foreground">
             {select.label}
@@ -91,7 +91,7 @@ export function ListFilters({
         </div>
       ))}
 
-      <div className="flex min-w-0 flex-col gap-1.5 sm:max-w-[9rem] lg:min-w-[120px]">
+      <div className="flex min-w-0 flex-col gap-1.5 sm:max-w-[9rem] lg:w-[104px] lg:min-w-[104px]">
         <label htmlFor="pageSize" className="text-xs text-muted-foreground">
           Por página
         </label>

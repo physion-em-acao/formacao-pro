@@ -23,6 +23,20 @@ function latestExpiration(rows: EnrollmentLike[]): string | null {
   }, null);
 }
 
+function dayNumber(ms: number, timeZone: string): number {
+  const key = new Intl.DateTimeFormat("en-CA", { timeZone }).format(ms);
+  return Date.parse(`${key}T00:00:00Z`) / DAY_MS;
+}
+
+/**
+ * Diferença em dias de calendário entre `iso` e hoje. A data alvo é lida em
+ * UTC (como as datas Eduzz são exibidas) e "hoje" no fuso de São Paulo.
+ * Positivo = futuro; negativo = passado.
+ */
+export function calendarDaysFromToday(iso: string, now: number = Date.now()): number {
+  return dayNumber(Date.parse(iso), "UTC") - dayNumber(now, "America/Sao_Paulo");
+}
+
 function describeDays(days: number): { label: string; tone: AccessTone } {
   if (days < 0) {
     const abs = Math.abs(days);
@@ -72,6 +86,6 @@ export function getAccessInfo(
     return { expiresAt: null, hasActive, label: "sem matrícula", tone: "neutral" };
   }
 
-  const days = Math.floor((new Date(expiresAt).getTime() - now) / DAY_MS);
+  const days = calendarDaysFromToday(expiresAt, now);
   return { expiresAt, hasActive, ...describeDays(days) };
 }

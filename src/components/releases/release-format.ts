@@ -27,6 +27,35 @@ export function formatInTimezone(iso: string | null, timezone?: string | null): 
   }
 }
 
+/** Nome legível do fuso (ex.: "Horário de Brasília"); devolve o código se o fuso for inválido. */
+export function formatTimezoneLabel(timezone: string | null | undefined): string {
+  if (!timezone) return "—";
+  try {
+    const part = new Intl.DateTimeFormat("pt-BR", { timeZone: timezone, timeZoneName: "longGeneric" })
+      .formatToParts(new Date())
+      .find((item) => item.type === "timeZoneName");
+    return part?.value ?? timezone;
+  } catch {
+    return timezone;
+  }
+}
+
+const PENDING_COMMUNICATION_STATUSES = new Set([
+  "planned",
+  "draft_created",
+  "awaiting_approval",
+  "needs_admin_decision",
+]);
+
+/** Comunicação ainda não enviada cuja data agendada já passou. */
+export function isCommunicationOverdue(
+  item: { status: string; scheduled_at: string | null },
+  now: number = Date.now(),
+): boolean {
+  if (!item.scheduled_at || !PENDING_COMMUNICATION_STATUSES.has(item.status)) return false;
+  return Date.parse(item.scheduled_at) < now;
+}
+
 /** Texto do cartão "dias até a live" — chamar só em render dinâmico (usa a hora atual). */
 export function describeDaysUntilLive(liveAt: string, now: number = Date.now()): string {
   const diff = new Date(liveAt).getTime() - now;
