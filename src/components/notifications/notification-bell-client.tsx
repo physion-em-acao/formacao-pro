@@ -1,6 +1,7 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
+import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 import {
@@ -8,13 +9,18 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/lib/notifications/actions";
-import type { NotificationFeed, NotificationItem } from "@/lib/notifications/types";
+import {
+  NOTIFICATIONS_PAGE_HREF,
+  type NotificationFeed,
+  type NotificationItem,
+} from "@/lib/notifications/types";
 
 import { NotificationList } from "./notification-list";
 import {
   NotificationTrigger,
   type NotificationTriggerLayout,
 } from "./notification-trigger";
+import { useNotificationRealtime } from "./use-notification-realtime";
 
 export interface NotificationBellPlacement {
   layout?: NotificationTriggerLayout;
@@ -23,6 +29,7 @@ export interface NotificationBellPlacement {
 }
 
 interface NotificationBellClientProps extends NotificationBellPlacement {
+  userId: string;
   initialFeed: NotificationFeed;
 }
 
@@ -38,6 +45,7 @@ function markLocally(feed: NotificationFeed, id?: string): NotificationFeed {
 }
 
 export function NotificationBellClient({
+  userId,
   initialFeed,
   layout = "icon",
   side = "bottom",
@@ -58,6 +66,8 @@ export function NotificationBellClient({
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refresh]);
+
+  useNotificationRealtime(userId, refresh);
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -102,6 +112,13 @@ export function NotificationBellClient({
             <div className="max-h-[min(26rem,70dvh)] overflow-y-auto">
               <NotificationList items={feed.items} onSelect={handleSelect} />
             </div>
+            <Link
+              href={NOTIFICATIONS_PAGE_HREF}
+              onClick={() => setOpen(false)}
+              className="block border-t border-border-subtle px-4 py-3 text-center text-xs font-medium text-primary hover:bg-surface-hover"
+            >
+              Ver todas as notificações
+            </Link>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

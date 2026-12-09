@@ -1,5 +1,12 @@
 export type NotificationKind = "sale" | "renewal";
 
+export const NOTIFICATION_KIND_LABELS: Record<NotificationKind, string> = {
+  sale: "Nova venda",
+  renewal: "Renovação",
+};
+
+export const NOTIFICATIONS_PAGE_HREF = "/admin/notificacoes";
+
 export interface NotificationInput {
   kind: NotificationKind;
   title: string;

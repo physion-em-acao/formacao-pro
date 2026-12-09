@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
 import { formatNotificationTime } from "@/lib/notifications/format";
 import type { NotificationItem } from "@/lib/notifications/types";
+import { formatDateTimePtBr } from "@/lib/records/students/format";
 import { cn } from "@/lib/utils";
 
 const KIND_ICON = {
@@ -77,6 +78,8 @@ function NotificationRow({
           </span>
           <time
             dateTime={item.createdAt}
+            title={formatDateTimePtBr(item.createdAt)}
+            suppressHydrationWarning
             className="shrink-0 text-[0.6875rem] text-muted-foreground"
           >
             {formatNotificationTime(item.createdAt)}

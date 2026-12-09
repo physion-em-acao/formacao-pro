@@ -13,5 +13,5 @@ export async function NotificationBell(props: NotificationBellPlacement) {
   if (!canReceiveSalePush(session.role)) return null;
 
   const feed = await getNotificationFeed();
-  return <NotificationBellClient initialFeed={feed} {...props} />;
+  return <NotificationBellClient userId={session.userId} initialFeed={feed} {...props} />;
 }
