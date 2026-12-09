@@ -2,15 +2,17 @@ import { FileText, Pencil } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ActiveBadge } from "@/components/admin/active-badge";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { EntityHero, EntityIcon } from "@/components/admin/entity/entity-hero";
+import { HtmlPreview } from "@/components/campaigns/html-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/session";
 import { getTemplate } from "@/lib/campaigns/queries";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
-import { formatDatePtBr } from "@/lib/records/students/format";
+import { formatDateSaoPaulo } from "@/lib/records/students/format";
 import { COMMUNICATION_TYPE_LABELS } from "@/lib/releases/schemas";
 
 export default function TemplateDetailPage({
@@ -40,9 +42,7 @@ async function TemplateDetailContent({
         title={template.name}
         badges={
           <>
-            <Badge variant={template.is_active ? "success" : "neutral"}>
-              {template.is_active ? "Ativo" : "Inativo"}
-            </Badge>
+            <ActiveBadge active={template.is_active} />
             <Badge variant="secondary">{typeLabel}</Badge>
           </>
         }
@@ -58,15 +58,14 @@ async function TemplateDetailContent({
         details={[
           { label: "Assunto", value: template.subject, title: template.subject },
           { label: "Tipo", value: typeLabel },
-          { label: "Atualizado em", value: formatDatePtBr(template.updated_at) },
+          { label: "Atualizado em", value: formatDateSaoPaulo(template.updated_at) },
         ]}
       />
 
       <DataPanel title="Prévia">
-        <div
-          className="prose prose-invert prose-sm max-w-none p-4 text-foreground"
-          dangerouslySetInnerHTML={{ __html: template.html_body }}
-        />
+        <div className="p-4">
+          <HtmlPreview html={template.html_body} title={`Prévia de ${template.name}`} />
+        </div>
       </DataPanel>
     </div>
   );

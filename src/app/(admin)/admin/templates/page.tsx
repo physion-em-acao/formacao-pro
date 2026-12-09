@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { buildListEmpty } from "@/components/admin/list-empty-state";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import {
@@ -60,18 +61,15 @@ async function TemplatesContent({
   const hasActiveFilters = Boolean(
     q || communicationType || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const empty = {
-    title: hasActiveFilters
-      ? "Nenhum template encontrado"
-      : "Nenhum template ainda",
-    message: hasActiveFilters
-      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-      : "Os modelos de comunicação ainda não foram carregados. Verifique a configuração inicial.",
+  const empty = buildListEmpty({
+    filtered: hasActiveFilters,
+    clearHref: "/admin/templates",
     icon: FileText,
-    action: hasActiveFilters
-      ? { href: "/admin/templates", label: "Limpar filtros" }
-      : { href: "/admin/campanhas", label: "Ver campanhas" },
-  };
+    filteredTitle: "Nenhum template encontrado",
+    emptyTitle: "Nenhum template ainda",
+    emptyMessage: "Os modelos de comunicação ainda não foram carregados. Verifique a configuração inicial.",
+    emptyAction: { href: "/admin/campanhas", label: "Ver campanhas" },
+  });
 
   return (
     <>

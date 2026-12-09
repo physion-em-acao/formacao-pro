@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { buildListEmpty } from "@/components/admin/list-empty-state";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { CampaignStatusShortcuts } from "@/components/campaigns/campaign-status-shortcuts";
@@ -62,18 +63,15 @@ async function CampaignsContent({
   const hasActiveFilters = Boolean(
     q || status || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const empty = {
-    title: hasActiveFilters
-      ? "Nenhuma campanha encontrada"
-      : "Nenhuma campanha ainda",
-    message: hasActiveFilters
-      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-      : "Crie a primeira campanha para preparar o envio no Mailchimp.",
+  const empty = buildListEmpty({
+    filtered: hasActiveFilters,
+    clearHref: "/admin/campanhas",
     icon: Mail,
-    action: hasActiveFilters
-      ? { href: "/admin/campanhas", label: "Limpar filtros" }
-      : { href: "/admin/campanhas/nova", label: "Nova campanha" },
-  };
+    filteredTitle: "Nenhuma campanha encontrada",
+    emptyTitle: "Nenhuma campanha ainda",
+    emptyMessage: "Crie a primeira campanha para preparar o envio no Mailchimp.",
+    emptyAction: { href: "/admin/campanhas/nova", label: "Nova campanha" },
+  });
 
   return (
     <>

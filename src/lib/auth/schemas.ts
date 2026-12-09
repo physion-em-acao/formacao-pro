@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/z";
 
 export const loginSchema = z.object({
   email: z.email("Informe um e-mail válido."),

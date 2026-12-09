@@ -9,6 +9,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { ToggleCard } from "@/components/admin/form/form-controls";
 import { Field, FormSection } from "@/components/admin/form/form-section";
 import { FormShell } from "@/components/admin/form/form-shell";
+import { HtmlPreview } from "@/components/campaigns/html-preview";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -135,10 +136,7 @@ export function TemplateForm({
         <AlertTitle>Prévia (somente local)</AlertTitle>
         <AlertDescription>
           <p className="font-medium">{previewSubject}</p>
-          <div
-            className="prose prose-invert prose-sm mt-3 max-w-none text-foreground"
-            dangerouslySetInnerHTML={{ __html: previewBody }}
-          />
+          <HtmlPreview html={previewBody} className="mt-3" />
         </AlertDescription>
       </Alert>
     </div>

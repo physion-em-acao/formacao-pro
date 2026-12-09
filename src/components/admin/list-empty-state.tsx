@@ -11,6 +11,44 @@ export interface ListEmptyAction {
   label: string;
 }
 
+/** Estado vazio já resolvido que as páginas repassam às tabelas/listas mobile. */
+export interface ListEmptyConfig {
+  title: string;
+  message: string;
+  icon: LucideIcon;
+  action: ListEmptyAction;
+}
+
+/** Escolhe entre o vazio "sem resultado no filtro" e o vazio "sem dados ainda". */
+export function buildListEmpty({
+  filtered,
+  clearHref,
+  icon,
+  filteredTitle,
+  emptyTitle,
+  emptyMessage,
+  emptyAction,
+}: {
+  filtered: boolean;
+  clearHref: string;
+  icon: LucideIcon;
+  filteredTitle: string;
+  emptyTitle: string;
+  emptyMessage: string;
+  emptyAction: ListEmptyAction;
+}): ListEmptyConfig {
+  if (filtered) {
+    return {
+      title: filteredTitle,
+      message:
+        "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros.",
+      icon,
+      action: { href: clearHref, label: "Limpar filtros" },
+    };
+  }
+  return { title: emptyTitle, message: emptyMessage, icon, action: emptyAction };
+}
+
 interface ListEmptyStateProps {
   /** Título curto. Padrão muda se houver filtro ativo. */
   title?: string;

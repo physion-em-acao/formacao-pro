@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { buildListEmpty } from "@/components/admin/list-empty-state";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { UsersMobileList, UsersTable } from "@/components/users/users-list";
@@ -51,18 +52,15 @@ async function UsersContent({
   const hasActiveFilters = Boolean(
     q || role || activeRaw || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const empty = {
-    title: hasActiveFilters
-      ? "Nenhum usuário encontrado"
-      : "Nenhum usuário ainda",
-    message: hasActiveFilters
-      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-      : "Convide o primeiro usuário para acessar o painel administrativo.",
+  const empty = buildListEmpty({
+    filtered: hasActiveFilters,
+    clearHref: "/admin/usuarios",
     icon: Shield,
-    action: hasActiveFilters
-      ? { href: "/admin/usuarios", label: "Limpar filtros" }
-      : { href: "/admin/usuarios/novo", label: "Novo usuário" },
-  };
+    filteredTitle: "Nenhum usuário encontrado",
+    emptyTitle: "Nenhum usuário ainda",
+    emptyMessage: "Convide o primeiro usuário para acessar o painel administrativo.",
+    emptyAction: { href: "/admin/usuarios/novo", label: "Novo usuário" },
+  });
 
   return (
     <>

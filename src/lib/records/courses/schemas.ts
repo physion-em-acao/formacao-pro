@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/z";
 
 export const courseFormSchema = z.object({
   name: z.string().trim().min(2, "Informe o nome do curso."),

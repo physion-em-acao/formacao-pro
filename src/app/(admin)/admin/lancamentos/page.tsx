@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { buildListEmpty } from "@/components/admin/list-empty-state";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { ReleaseStatusShortcuts } from "@/components/releases/release-status-shortcuts";
@@ -68,18 +69,15 @@ async function MonthlyReleasesContent({
   const hasActiveFilters = Boolean(
     q || courseId || status || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const empty = {
-    title: hasActiveFilters
-      ? "Nenhum lançamento encontrado"
-      : "Nenhum lançamento ainda",
-    message: hasActiveFilters
-      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-      : "Cadastre o primeiro lançamento mensal para planejar lives e gravações.",
+  const empty = buildListEmpty({
+    filtered: hasActiveFilters,
+    clearHref: "/admin/lancamentos",
     icon: CalendarDays,
-    action: hasActiveFilters
-      ? { href: "/admin/lancamentos", label: "Limpar filtros" }
-      : { href: "/admin/lancamentos/novo", label: "Novo lançamento" },
-  };
+    filteredTitle: "Nenhum lançamento encontrado",
+    emptyTitle: "Nenhum lançamento ainda",
+    emptyMessage: "Cadastre o primeiro lançamento mensal para planejar lives e gravações.",
+    emptyAction: { href: "/admin/lancamentos/novo", label: "Novo lançamento" },
+  });
 
   return (
     <>

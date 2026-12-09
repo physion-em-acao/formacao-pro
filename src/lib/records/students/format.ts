@@ -111,6 +111,14 @@ export function formatDatePtBr(value: string | null | undefined): string {
   return new Date(value).toLocaleDateString("pt-BR", { timeZone: "UTC" });
 }
 
+/** Datas registradas pelo sistema (created_at, updated_at…) no fuso de São Paulo. */
+export function formatDateSaoPaulo(value: string | null | undefined): string {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+  });
+}
+
 export function formatDateTimePtBr(value: string | null | undefined): string {
   if (!value) return "—";
   return new Date(value).toLocaleString("pt-BR", {

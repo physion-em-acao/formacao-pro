@@ -1,13 +1,12 @@
-import type { LucideIcon } from "lucide-react";
-
 import { InitialsAvatar } from "@/components/admin/initials-avatar";
-import { type ListEmptyAction, ListEmptyState } from "@/components/admin/list-empty-state";
+import { type ListEmptyConfig, ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
   ListMobileList,
 } from "@/components/admin/list-mobile-card";
 import { ListDetailButton } from "@/components/admin/list-row-actions";
+import { ActiveBadge } from "@/components/admin/active-badge";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -17,16 +16,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDatePtBr } from "@/lib/records/students/format";
+import { formatDateSaoPaulo } from "@/lib/records/students/format";
 import type { StaffUser } from "@/lib/users/queries";
 import { ROLE_LABELS } from "@/lib/users/schemas";
-
-type EmptyProps = {
-  title: string;
-  message: string;
-  icon: LucideIcon;
-  action: ListEmptyAction;
-};
 
 function userHref(user: StaffUser) {
   return `/admin/usuarios/${user.id}`;
@@ -40,20 +32,12 @@ function RoleBadge({ user }: { user: StaffUser }) {
   return <Badge variant="secondary">{ROLE_LABELS[user.role]}</Badge>;
 }
 
-function ActiveBadge({ user }: { user: StaffUser }) {
-  return (
-    <Badge variant={user.is_active ? "success" : "neutral"}>
-      {user.is_active ? "Ativo" : "Inativo"}
-    </Badge>
-  );
-}
-
 export function UsersMobileList({
   users,
   empty,
 }: {
   users: StaffUser[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   if (users.length === 0) return <ListMobileEmpty {...empty} />;
 
@@ -68,7 +52,7 @@ export function UsersMobileList({
           meta={
             <>
               <RoleBadge user={user} />
-              <ActiveBadge user={user} />
+              <ActiveBadge active={user.is_active} />
             </>
           }
         />
@@ -82,7 +66,7 @@ export function UsersTable({
   empty,
 }: {
   users: StaffUser[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   return (
     <Table>
@@ -122,10 +106,10 @@ export function UsersTable({
                 <RoleBadge user={user} />
               </TableCell>
               <TableCell>
-                <ActiveBadge user={user} />
+                <ActiveBadge active={user.is_active} />
               </TableCell>
               <TableCell className="text-sm tabular-nums text-foreground">
-                {formatDatePtBr(user.created_at)}
+                {formatDateSaoPaulo(user.created_at)}
               </TableCell>
               <TableCell className="text-right">
                 <ListDetailButton href={userHref(user)} />

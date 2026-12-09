@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { buildListEmpty } from "@/components/admin/list-empty-state";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import { EnrollmentStatusShortcuts } from "@/components/records/enrollment-status-shortcuts";
@@ -68,18 +69,15 @@ async function EnrollmentsContent({
   const hasActiveFilters = Boolean(
     q || status || courseId || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const empty = {
-    title: hasActiveFilters
-      ? "Nenhuma matrícula encontrada"
-      : "Nenhuma matrícula ainda",
-    message: hasActiveFilters
-      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-      : "Crie a primeira matrícula para vincular alunos aos cursos.",
+  const empty = buildListEmpty({
+    filtered: hasActiveFilters,
+    clearHref: "/admin/matriculas",
     icon: ClipboardList,
-    action: hasActiveFilters
-      ? { href: "/admin/matriculas", label: "Limpar filtros" }
-      : { href: "/admin/matriculas/nova", label: "Nova matrícula" },
-  };
+    filteredTitle: "Nenhuma matrícula encontrada",
+    emptyTitle: "Nenhuma matrícula ainda",
+    emptyMessage: "Crie a primeira matrícula para vincular alunos aos cursos.",
+    emptyAction: { href: "/admin/matriculas/nova", label: "Nova matrícula" },
+  });
 
   return (
     <>

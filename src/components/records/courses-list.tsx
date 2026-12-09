@@ -1,14 +1,14 @@
-import { BookOpen, type LucideIcon } from "lucide-react";
+import { BookOpen } from "lucide-react";
 
-import { EntityIcon } from "@/components/admin/entity/entity-hero";
-import { type ListEmptyAction, ListEmptyState } from "@/components/admin/list-empty-state";
+import { ActiveBadge } from "@/components/admin/active-badge";
+import { type ListEmptyConfig, ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
   ListMobileList,
 } from "@/components/admin/list-mobile-card";
 import { ListDetailButton } from "@/components/admin/list-row-actions";
-import { Badge } from "@/components/ui/badge";
+import { ListIconCell } from "@/components/admin/list-icon-cell";
 import {
   Table,
   TableBody,
@@ -18,29 +18,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Course } from "@/lib/records/courses/queries";
-import { formatDatePtBr } from "@/lib/records/students/format";
-
-type EmptyProps = {
-  title: string;
-  message: string;
-  icon: LucideIcon;
-  action: ListEmptyAction;
-};
-
-function CourseStatusBadge({ course }: { course: Course }) {
-  return (
-    <Badge variant={course.is_active ? "success" : "neutral"}>
-      {course.is_active ? "Ativo" : "Inativo"}
-    </Badge>
-  );
-}
+import { formatDateSaoPaulo } from "@/lib/records/students/format";
 
 export function CoursesMobileList({
   courses,
   empty,
 }: {
   courses: Course[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   if (courses.length === 0) return <ListMobileEmpty {...empty} />;
 
@@ -54,7 +39,7 @@ export function CoursesMobileList({
           href={`/admin/cursos/${course.id}`}
           meta={
             <>
-              <CourseStatusBadge course={course} />
+              <ActiveBadge active={course.is_active} />
               <span className="text-xs text-muted-foreground">
                 Eduzz: {course.eduzz_product_id ?? "—"}
               </span>
@@ -71,7 +56,7 @@ export function CoursesTable({
   empty,
 }: {
   courses: Course[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   return (
     <Table>
@@ -95,29 +80,16 @@ export function CoursesTable({
           courses.map((course) => (
             <TableRow key={course.id}>
               <TableCell>
-                <div className="flex min-w-0 items-center gap-3">
-                  <EntityIcon
-                    icon={BookOpen}
-                    className="size-9 rounded-xl ring-0 [&_svg]:size-[18px]"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-foreground">
-                      {course.name}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {course.slug}
-                    </p>
-                  </div>
-                </div>
+                <ListIconCell icon={BookOpen} title={course.name} subtitle={course.slug} />
               </TableCell>
               <TableCell>
-                <CourseStatusBadge course={course} />
+                <ActiveBadge active={course.is_active} />
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {course.eduzz_product_id ?? "—"}
               </TableCell>
               <TableCell className="tabular-nums">
-                {formatDatePtBr(course.created_at)}
+                {formatDateSaoPaulo(course.created_at)}
               </TableCell>
               <TableCell className="text-right">
                 <ListDetailButton href={`/admin/cursos/${course.id}`} />

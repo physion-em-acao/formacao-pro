@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
+import { buildListEmpty } from "@/components/admin/list-empty-state";
 import { ListFilters } from "@/components/admin/list-filters";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
@@ -91,21 +92,15 @@ async function StudentsContent({
       courseId ||
       pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const emptyTitle = hasActiveFilters
-    ? "Nenhum aluno encontrado"
-    : "Nenhum aluno ainda";
-  const emptyMessage = hasActiveFilters
-    ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-    : "Cadastre o primeiro aluno ou aguarde a sincronização com a Eduzz.";
-  const emptyAction = hasActiveFilters
-    ? { href: "/admin/alunos", label: "Limpar filtros" }
-    : { href: "/admin/alunos/novo", label: "Novo aluno" };
-  const empty = {
-    title: emptyTitle,
-    message: emptyMessage,
+  const empty = buildListEmpty({
+    filtered: hasActiveFilters,
+    clearHref: "/admin/alunos",
     icon: Users,
-    action: emptyAction,
-  };
+    filteredTitle: "Nenhum aluno encontrado",
+    emptyTitle: "Nenhum aluno ainda",
+    emptyMessage: "Cadastre o primeiro aluno ou aguarde a sincronização com a Eduzz.",
+    emptyAction: { href: "/admin/alunos/novo", label: "Novo aluno" },
+  });
 
   return (
     <>

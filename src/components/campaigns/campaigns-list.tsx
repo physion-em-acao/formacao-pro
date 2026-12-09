@@ -1,6 +1,6 @@
-import { type LucideIcon, Send } from "lucide-react";
+import { Send } from "lucide-react";
 
-import { type ListEmptyAction, ListEmptyState } from "@/components/admin/list-empty-state";
+import { type ListEmptyConfig, ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -18,14 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Campaign } from "@/lib/campaigns/queries";
-import { formatDatePtBr } from "@/lib/records/students/format";
-
-type EmptyProps = {
-  title: string;
-  message: string;
-  icon: LucideIcon;
-  action: ListEmptyAction;
-};
+import { formatDateSaoPaulo } from "@/lib/records/students/format";
 
 function campaignHref(campaign: Campaign) {
   return `/admin/campanhas/${campaign.id}`;
@@ -35,11 +28,11 @@ function DatesCell({ campaign }: { campaign: Campaign }) {
   return (
     <div className="leading-tight">
       <p className="text-sm tabular-nums text-foreground">
-        {formatDatePtBr(campaign.created_at)}
+        {formatDateSaoPaulo(campaign.created_at)}
       </p>
       {campaign.sent_at ? (
         <p className="text-xs tabular-nums text-muted-foreground">
-          Enviada em {formatDatePtBr(campaign.sent_at)}
+          Enviada em {formatDateSaoPaulo(campaign.sent_at)}
         </p>
       ) : null}
     </div>
@@ -51,7 +44,7 @@ export function CampaignsMobileList({
   empty,
 }: {
   campaigns: Campaign[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   if (campaigns.length === 0) return <ListMobileEmpty {...empty} />;
 
@@ -67,7 +60,7 @@ export function CampaignsMobileList({
             <>
               <CampaignStatusBadge status={campaign.status} />
               <span className="text-xs tabular-nums text-muted-foreground">
-                Criada em {formatDatePtBr(campaign.created_at)}
+                Criada em {formatDateSaoPaulo(campaign.created_at)}
               </span>
             </>
           }
@@ -82,7 +75,7 @@ export function CampaignsTable({
   empty,
 }: {
   campaigns: Campaign[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   return (
     <Table>

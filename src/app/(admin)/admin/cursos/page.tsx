@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { buildListEmpty } from "@/components/admin/list-empty-state";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import {
@@ -47,16 +48,15 @@ async function CoursesContent({
   const hasActiveFilters = Boolean(
     q || statusRaw || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const empty = {
-    title: hasActiveFilters ? "Nenhum curso encontrado" : "Nenhum curso ainda",
-    message: hasActiveFilters
-      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-      : "Cadastre o primeiro curso para começar a organizar a formação.",
+  const empty = buildListEmpty({
+    filtered: hasActiveFilters,
+    clearHref: "/admin/cursos",
     icon: BookOpen,
-    action: hasActiveFilters
-      ? { href: "/admin/cursos", label: "Limpar filtros" }
-      : { href: "/admin/cursos/novo", label: "Novo curso" },
-  };
+    filteredTitle: "Nenhum curso encontrado",
+    emptyTitle: "Nenhum curso ainda",
+    emptyMessage: "Cadastre o primeiro curso para começar a organizar a formação.",
+    emptyAction: { href: "/admin/cursos/novo", label: "Novo curso" },
+  });
 
   return (
     <>

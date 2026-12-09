@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/z";
 
 import { ROLE_LABELS, type AppRole } from "@/lib/auth/permissions";
 

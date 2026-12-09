@@ -5,6 +5,7 @@ import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { EntityHero, EntityIcon, type EntityDetail } from "@/components/admin/entity/entity-hero";
 import { CampaignActions } from "@/components/campaigns/campaign-actions";
+import { HtmlPreview } from "@/components/campaigns/html-preview";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { requirePermission } from "@/lib/auth/session";
@@ -13,7 +14,7 @@ import {
   CAMPAIGN_STATUS_BADGE_VARIANTS,
   CAMPAIGN_STATUS_LABELS,
 } from "@/lib/campaigns/schemas";
-import { formatDatePtBr, formatDateTimePtBr } from "@/lib/records/students/format";
+import { formatDateSaoPaulo, formatDateTimePtBr } from "@/lib/records/students/format";
 
 export default function CampaignDetailPage({
   params,
@@ -41,8 +42,8 @@ async function CampaignDetailContent({
       value: campaign.mailchimp_campaign_id || "—",
       title: campaign.mailchimp_campaign_id ?? undefined,
     },
-    { label: "Criada em", value: formatDatePtBr(campaign.created_at) },
-    { label: "Atualizada em", value: formatDatePtBr(campaign.updated_at) },
+    { label: "Criada em", value: formatDateSaoPaulo(campaign.created_at) },
+    { label: "Atualizada em", value: formatDateSaoPaulo(campaign.updated_at) },
   ];
   if (campaign.sent_at) {
     details.push({ label: "Enviada em", value: formatDateTimePtBr(campaign.sent_at) });
@@ -81,10 +82,9 @@ async function CampaignDetailContent({
         </DataPanel>
 
         <DataPanel title="Prévia do e-mail">
-          <div
-            className="prose prose-invert prose-sm max-w-none p-4 text-foreground"
-            dangerouslySetInnerHTML={{ __html: campaign.html_body }}
-          />
+          <div className="p-4">
+            <HtmlPreview html={campaign.html_body} />
+          </div>
         </DataPanel>
       </div>
     </div>

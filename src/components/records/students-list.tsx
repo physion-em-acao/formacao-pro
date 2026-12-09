@@ -1,7 +1,5 @@
-import type { LucideIcon } from "lucide-react";
-
 import { InitialsAvatar } from "@/components/admin/initials-avatar";
-import { type ListEmptyAction, ListEmptyState } from "@/components/admin/list-empty-state";
+import { type ListEmptyConfig, ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -21,13 +19,6 @@ import {
 import { getAccessInfo } from "@/lib/records/students/access";
 import { formatDatePtBr } from "@/lib/records/students/format";
 import type { StudentListItem } from "@/lib/records/students/queries";
-
-type EmptyProps = {
-  title: string;
-  message: string;
-  icon: LucideIcon;
-  action: ListEmptyAction;
-};
 
 function EnrollmentBadges({ student, limit }: { student: StudentListItem; limit?: number }) {
   const rows = student.enrollments ?? [];
@@ -65,7 +56,7 @@ export function StudentsMobileList({
   empty,
 }: {
   students: StudentListItem[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   if (students.length === 0) return <ListMobileEmpty {...empty} />;
 
@@ -99,7 +90,7 @@ export function StudentsTable({
   empty,
 }: {
   students: StudentListItem[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   return (
     <Table>

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/z";
 
 export const templateFormSchema = z.object({
   name: z.string().trim().min(2),

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListFilters } from "@/components/admin/list-filters";
+import { buildListEmpty } from "@/components/admin/list-empty-state";
 import { ListPagination } from "@/components/admin/list-pagination";
 import { PageHeader } from "@/components/admin/page-header";
 import {
@@ -60,18 +61,15 @@ async function ContentsContent({
   const hasActiveFilters = Boolean(
     q || contentType || pageSize !== DEFAULT_PAGE_SIZE,
   );
-  const empty = {
-    title: hasActiveFilters
-      ? "Nenhum conteúdo encontrado"
-      : "Nenhum conteúdo ainda",
-    message: hasActiveFilters
-      ? "Nada corresponde aos filtros atuais. Ajuste a busca ou limpe os filtros."
-      : "Cadastre aulas e materiais para vincular aos lançamentos.",
+  const empty = buildListEmpty({
+    filtered: hasActiveFilters,
+    clearHref: "/admin/conteudos",
     icon: Library,
-    action: hasActiveFilters
-      ? { href: "/admin/conteudos", label: "Limpar filtros" }
-      : { href: "/admin/conteudos/novo", label: "Novo conteúdo" },
-  };
+    filteredTitle: "Nenhum conteúdo encontrado",
+    emptyTitle: "Nenhum conteúdo ainda",
+    emptyMessage: "Cadastre aulas e materiais para vincular aos lançamentos.",
+    emptyAction: { href: "/admin/conteudos/novo", label: "Novo conteúdo" },
+  });
 
   return (
     <>

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/z";
 
 export const enrollmentFormSchema = z.object({
   student_id: z.string().uuid("Selecione o aluno."),

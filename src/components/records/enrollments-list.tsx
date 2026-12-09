@@ -1,7 +1,5 @@
-import type { LucideIcon } from "lucide-react";
-
 import { InitialsAvatar } from "@/components/admin/initials-avatar";
-import { type ListEmptyAction, ListEmptyState } from "@/components/admin/list-empty-state";
+import { type ListEmptyConfig, ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -21,13 +19,6 @@ import {
 import type { EnrollmentListItem } from "@/lib/records/enrollments/queries";
 import { getAccessInfo } from "@/lib/records/students/access";
 import { formatDatePtBr } from "@/lib/records/students/format";
-
-type EmptyProps = {
-  title: string;
-  message: string;
-  icon: LucideIcon;
-  action: ListEmptyAction;
-};
 
 function detailHref(enrollment: EnrollmentListItem): string {
   return `/admin/matriculas/${enrollment.id}`;
@@ -54,7 +45,7 @@ export function EnrollmentsMobileList({
   empty,
 }: {
   enrollments: EnrollmentListItem[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   if (enrollments.length === 0) return <ListMobileEmpty {...empty} />;
 
@@ -88,7 +79,7 @@ export function EnrollmentsTable({
   empty,
 }: {
   enrollments: EnrollmentListItem[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   return (
     <Table>

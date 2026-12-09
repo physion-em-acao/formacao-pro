@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/z";
 
 const digitsLength = (length: number, message: string) =>
   z

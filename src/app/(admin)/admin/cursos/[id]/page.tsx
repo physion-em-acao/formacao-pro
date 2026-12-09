@@ -8,12 +8,12 @@ import {
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ActiveBadge } from "@/components/admin/active-badge";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
 import { EntityHero, EntityIcon } from "@/components/admin/entity/entity-hero";
 import { StatCard, StatGrid } from "@/components/admin/entity/stat-card";
 import { CourseEnrollmentsPanel } from "@/components/records/course-enrollments-panel";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/session";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
@@ -22,7 +22,7 @@ import {
   countEnrollmentsByStatus,
   listEnrollmentsPaged,
 } from "@/lib/records/enrollments/queries";
-import { formatDatePtBr } from "@/lib/records/students/format";
+import { formatDateSaoPaulo } from "@/lib/records/students/format";
 
 export default function CourseDetailPage({
   params,
@@ -57,9 +57,7 @@ async function CourseDetailContent({
         leading={<EntityIcon icon={BookOpen} />}
         title={course.name}
         badges={
-          <Badge variant={course.is_active ? "success" : "neutral"}>
-            {course.is_active ? "Ativo" : "Inativo"}
-          </Badge>
+          <ActiveBadge active={course.is_active} />
         }
         actions={
           <Button variant="secondary" render={<Link href={`/admin/cursos/${course.id}/editar`} />}>
@@ -75,7 +73,7 @@ async function CourseDetailContent({
             value: course.nutror_course_hash || "—",
             title: course.nutror_course_hash ?? undefined,
           },
-          { label: "Criado em", value: formatDatePtBr(course.created_at) },
+          { label: "Criado em", value: formatDateSaoPaulo(course.created_at) },
         ]}
       />
 

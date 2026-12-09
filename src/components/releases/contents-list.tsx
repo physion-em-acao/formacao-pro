@@ -7,7 +7,7 @@ import {
   Video,
 } from "lucide-react";
 
-import { type ListEmptyAction, ListEmptyState } from "@/components/admin/list-empty-state";
+import { type ListEmptyConfig, ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -24,19 +24,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDatePtBr } from "@/lib/records/students/format";
+import { formatDateSaoPaulo } from "@/lib/records/students/format";
 import type {
   ReleaseContentListItem,
   ReleaseContentType,
 } from "@/lib/releases/queries";
 import { CONTENT_TYPE_LABELS } from "@/lib/releases/schemas";
-
-type EmptyProps = {
-  title: string;
-  message: string;
-  icon: LucideIcon;
-  action: ListEmptyAction;
-};
 
 const CONTENT_TYPE_ICONS: Record<ReleaseContentType, LucideIcon> = {
   video: Video,
@@ -55,7 +48,7 @@ export function ContentsMobileList({
   empty,
 }: {
   contents: ReleaseContentListItem[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   if (contents.length === 0) return <ListMobileEmpty {...empty} />;
 
@@ -75,7 +68,7 @@ export function ContentsMobileList({
                 {CONTENT_TYPE_LABELS[content.content_type]}
               </Badge>
               <span className="text-xs tabular-nums text-muted-foreground">
-                {formatDatePtBr(content.created_at)}
+                {formatDateSaoPaulo(content.created_at)}
               </span>
             </>
           }
@@ -90,7 +83,7 @@ export function ContentsTable({
   empty,
 }: {
   contents: ReleaseContentListItem[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   return (
     <Table>
@@ -129,7 +122,7 @@ export function ContentsTable({
                 {content.content_url}
               </TableCell>
               <TableCell className="text-sm tabular-nums text-muted-foreground">
-                {formatDatePtBr(content.created_at)}
+                {formatDateSaoPaulo(content.created_at)}
               </TableCell>
               <TableCell className="text-right">
                 <ListDetailButton

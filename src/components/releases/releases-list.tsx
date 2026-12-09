@@ -1,6 +1,6 @@
-import { CalendarDays, type LucideIcon } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 
-import { type ListEmptyAction, ListEmptyState } from "@/components/admin/list-empty-state";
+import { type ListEmptyConfig, ListEmptyState } from "@/components/admin/list-empty-state";
 import {
   ListMobileCard,
   ListMobileEmpty,
@@ -24,13 +24,6 @@ import {
 } from "@/components/ui/table";
 import type { MonthlyReleaseListItem } from "@/lib/releases/queries";
 import { RELEASE_STATUS_LABELS } from "@/lib/releases/schemas";
-
-type EmptyProps = {
-  title: string;
-  message: string;
-  icon: LucideIcon;
-  action: ListEmptyAction;
-};
 
 function ReleaseStatusBadge({ release }: { release: MonthlyReleaseListItem }) {
   return (
@@ -65,7 +58,7 @@ export function ReleasesMobileList({
   empty,
 }: {
   releases: MonthlyReleaseListItem[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   if (releases.length === 0) return <ListMobileEmpty {...empty} />;
 
@@ -96,7 +89,7 @@ export function ReleasesTable({
   empty,
 }: {
   releases: MonthlyReleaseListItem[];
-  empty: EmptyProps;
+  empty: ListEmptyConfig;
 }) {
   return (
     <Table>

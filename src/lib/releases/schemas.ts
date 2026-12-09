@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/z";
 
 export const monthlyReleaseFormSchema = z.object({
   course_id: z.string().uuid("Selecione o curso."),

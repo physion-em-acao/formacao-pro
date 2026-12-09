@@ -1,6 +1,7 @@
 import { Mail, Pencil } from "lucide-react";
 import Link from "next/link";
 
+import { ActiveBadge } from "@/components/admin/active-badge";
 import { AdminRoute } from "@/components/admin/admin-route";
 import { EntityHero } from "@/components/admin/entity/entity-hero";
 import { InitialsAvatar } from "@/components/admin/initials-avatar";
@@ -38,9 +39,7 @@ async function UserDetailContent({
         badges={
           <>
             <Badge variant="secondary">{ROLE_LABELS[user.role]}</Badge>
-            <Badge variant={user.is_active ? "success" : "neutral"}>
-              {user.is_active ? "Ativo" : "Inativo"}
-            </Badge>
+            <ActiveBadge active={user.is_active} />
             {isSelf ? <Badge variant="info">Você</Badge> : null}
           </>
         }
