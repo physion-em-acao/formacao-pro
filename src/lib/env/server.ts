@@ -17,7 +17,9 @@ const serverEnvSchema = z.object({
   EDUZZ_WEBHOOK_SECRET: optional(z.string().min(1)),
   /** Protege POST /api/cron/eduzz-reconcile. */
   EDUZZ_RECONCILE_SECRET: optional(z.string().min(1)),
-  /** Web Push: par da NEXT_PUBLIC_VAPID_PUBLIC_KEY. */
+  /** Web Push: chave pública VAPID (entregue ao navegador via props, não pelo bundle). */
+  NEXT_VAPID_PUBLIC_KEY: optional(z.string().min(1)),
+  /** Web Push: par da NEXT_VAPID_PUBLIC_KEY. */
   VAPID_PRIVATE_KEY: optional(z.string().min(1)),
   /** Web Push: contato do remetente, ex.: mailto:contato@dominio.com. */
   VAPID_SUBJECT: optional(z.string().min(1)),
@@ -36,6 +38,7 @@ export function getServerEnv(): ServerEnv {
     EDUZZ_API_KEY: process.env.EDUZZ_API_KEY,
     EDUZZ_WEBHOOK_SECRET: process.env.EDUZZ_WEBHOOK_SECRET,
     EDUZZ_RECONCILE_SECRET: process.env.EDUZZ_RECONCILE_SECRET,
+    NEXT_VAPID_PUBLIC_KEY: process.env.NEXT_VAPID_PUBLIC_KEY,
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
     VAPID_SUBJECT: process.env.VAPID_SUBJECT,
   });

@@ -1,6 +1,5 @@
 import "server-only";
 
-import { getPublicEnv } from "@/lib/env/public";
 import { getServerEnv } from "@/lib/env/server";
 
 export interface VapidConfig {
@@ -12,8 +11,8 @@ export interface VapidConfig {
 /** Retorna null quando as chaves VAPID não estão configuradas (recurso desativado). */
 export function getVapidConfig(): VapidConfig | null {
   try {
-    const publicKey = getPublicEnv().NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-    const { VAPID_PRIVATE_KEY, VAPID_SUBJECT } = getServerEnv();
+    const { NEXT_VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY, VAPID_SUBJECT } =
+      getServerEnv();
 
     if (!publicKey || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return null;
     if (!/^(mailto:|https:\/\/)/.test(VAPID_SUBJECT)) {
