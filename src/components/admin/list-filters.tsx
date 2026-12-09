@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useId } from "react";
 
 import { AdminSelectField } from "@/components/admin/admin-select-field";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,10 @@ export function ListFilters({
   hasActiveFilters = false,
   variant = "standalone",
 }: ListFiltersProps) {
+  const uid = useId();
+  const searchId = `${uid}-${search?.name ?? "q"}`;
+  const pageSizeId = `${uid}-pageSize`;
+
   return (
     <form
       action={action}
@@ -56,13 +61,13 @@ export function ListFilters({
       {search ? (
         <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:min-w-[200px] lg:flex-1">
           <label
-            htmlFor={search.name ?? "q"}
+            htmlFor={searchId}
             className="text-xs text-muted-foreground"
           >
             Buscar
           </label>
           <Input
-            id={search.name ?? "q"}
+            id={searchId}
             name={search.name ?? "q"}
             defaultValue={search.defaultValue ?? ""}
             placeholder={search.placeholder ?? "Nome ou e-mail"}
@@ -77,11 +82,11 @@ export function ListFilters({
           key={select.name}
           className="flex min-w-0 flex-col gap-1.5 lg:min-w-[190px] lg:flex-1"
         >
-          <label htmlFor={select.name} className="text-xs text-muted-foreground">
+          <label htmlFor={`${uid}-${select.name}`} className="text-xs text-muted-foreground">
             {select.label}
           </label>
           <AdminSelectField
-            id={select.name}
+            id={`${uid}-${select.name}`}
             name={select.name}
             defaultValue={select.defaultValue ?? ""}
             emptyLabel={select.emptyLabel}
@@ -92,11 +97,11 @@ export function ListFilters({
       ))}
 
       <div className="flex min-w-0 flex-col gap-1.5 sm:max-w-[9rem] lg:w-[104px] lg:min-w-[104px]">
-        <label htmlFor="pageSize" className="text-xs text-muted-foreground">
+        <label htmlFor={pageSizeId} className="text-xs text-muted-foreground">
           Por página
         </label>
         <AdminSelectField
-          id="pageSize"
+          id={pageSizeId}
           name="pageSize"
           defaultValue={String(pageSize)}
           options={PAGE_SIZE_OPTIONS.map((size) => ({
