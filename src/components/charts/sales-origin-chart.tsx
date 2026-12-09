@@ -47,7 +47,7 @@ export function SalesOriginChart({ data }: SalesOriginChartProps) {
   }
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="@container space-y-4 p-4">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info-foreground">
           <MapPinned
@@ -67,7 +67,7 @@ export function SalesOriginChart({ data }: SalesOriginChartProps) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,16rem)_1fr] lg:items-center">
+      <div className="grid gap-4 @xl:grid-cols-[minmax(0,14rem)_1fr] @xl:items-center">
         <div className="relative mx-auto h-56 w-full max-w-xs">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
