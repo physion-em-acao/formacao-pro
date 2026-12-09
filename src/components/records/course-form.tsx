@@ -57,7 +57,7 @@ export function CourseForm({
         return;
       }
 
-      router.push("/admin/cursos");
+      router.push(result.id ? `/admin/cursos/${result.id}` : "/admin/cursos");
       router.refresh();
     });
   });

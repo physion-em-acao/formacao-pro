@@ -146,10 +146,14 @@ const EMPTY_STATUS_COUNTS: EnrollmentStatusCounts = {
   expired: 0,
 };
 
-/** Contagem de matrículas por status. */
-export async function countEnrollmentsByStatus(): Promise<EnrollmentStatusCounts> {
+/** Contagem de matrículas por status (opcionalmente de um curso). */
+export async function countEnrollmentsByStatus(
+  courseId?: string,
+): Promise<EnrollmentStatusCounts> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("enrollments").select("status");
+  let query = supabase.from("enrollments").select("status");
+  if (courseId) query = query.eq("course_id", courseId);
+  const { data, error } = await query;
 
   if (error) {
     throw new Error(error.message);

@@ -1,5 +1,8 @@
+import { ClipboardCheck } from "lucide-react";
+
 import { AdminRoute } from "@/components/admin/admin-route";
-import { PageHeader } from "@/components/admin/page-header";
+import { EntityEditHeader } from "@/components/admin/entity/entity-edit-header";
+import { EntityIcon } from "@/components/admin/entity/entity-hero";
 import { EnrollmentForm } from "@/components/records/enrollment-form";
 import { requirePermission } from "@/lib/auth/session";
 import { listCourses } from "@/lib/records/courses/queries";
@@ -18,10 +21,13 @@ async function NewEnrollmentContent() {
   const [students, courses] = await Promise.all([listStudents(), listCourses()]);
 
   return (
-    <>
-      <PageHeader
+    <div className="pb-10">
+      <EntityEditHeader
+        leading={<EntityIcon icon={ClipboardCheck} />}
         title="Nova matrícula"
-        description="Vincule um aluno a um curso com status específico."
+        subtitle="Vincule um aluno a um curso com status específico."
+        backHref="/admin/matriculas"
+        backLabel="Voltar às matrículas"
       />
       <EnrollmentForm
         students={students.map((s) => ({
@@ -30,7 +36,8 @@ async function NewEnrollmentContent() {
           email: s.email,
         }))}
         courses={courses.map((c) => ({ id: c.id, name: c.name }))}
+        backHref="/admin/matriculas"
       />
-    </>
+    </div>
   );
 }

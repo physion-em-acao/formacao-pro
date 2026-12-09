@@ -4,23 +4,12 @@ import Link from "next/link";
 import { DataPanel } from "@/components/admin/data-panel";
 import { ListEmptyState } from "@/components/admin/list-empty-state";
 import { AccessLabel } from "@/components/records/access-label";
+import { AccessProgressBar } from "@/components/records/access-progress-bar";
 import { EnrollmentStatusBadge } from "@/components/records/enrollment-status-badge";
 import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
-import {
-  type AccessTone,
-  getAccessInfo,
-  getAccessProgress,
-} from "@/lib/records/students/access";
+import { getAccessInfo, getAccessProgress } from "@/lib/records/students/access";
 import { formatDatePtBr } from "@/lib/records/students/format";
 import type { StudentEnrollmentSummary } from "@/lib/records/students/queries";
-import { cn } from "@/lib/utils";
-
-const BAR_TONE: Record<AccessTone, string> = {
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-destructive",
-  neutral: "bg-muted-foreground/40",
-};
 
 function EnrollmentCard({ enrollment }: { enrollment: StudentEnrollmentSummary }) {
   const isActive = enrollment.status === "active";
@@ -51,25 +40,12 @@ function EnrollmentCard({ enrollment }: { enrollment: StudentEnrollmentSummary }
         </div>
 
         {progress !== null ? (
-          <div className="space-y-2">
-            <div
-              role="progressbar"
-              aria-label="Período de acesso consumido"
-              aria-valuenow={progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="h-1.5 overflow-hidden rounded-full bg-muted/70"
-            >
-              <div
-                className={cn("h-full rounded-full", BAR_TONE[barTone])}
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-              <span>{formatDatePtBr(enrollment.enrolled_at)}</span>
-              <span>{formatDatePtBr(enrollment.expires_at)}</span>
-            </div>
-          </div>
+          <AccessProgressBar
+            progress={progress}
+            tone={barTone}
+            startIso={enrollment.enrolled_at}
+            endIso={enrollment.expires_at}
+          />
         ) : (
           <p className="text-xs text-muted-foreground">
             Desde {formatDatePtBr(enrollment.enrolled_at)} · sem data de expiração

@@ -1,37 +1,37 @@
-import { Library, Megaphone } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarDays,
+  ExternalLink,
+  Library,
+  Megaphone,
+  Pencil,
+  Send,
+} from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
-import { ListEmptyState } from "@/components/admin/list-empty-state";
+import { EntityHero, EntityIcon } from "@/components/admin/entity/entity-hero";
+import { StatCard, StatGrid } from "@/components/admin/entity/stat-card";
+import { ReleaseCommunicationsPanel } from "@/components/releases/release-communications-panel";
+import { ReleaseContentsPanel } from "@/components/releases/release-contents-panel";
 import {
-  ListMobileCard,
-  ListMobileEmpty,
-  ListMobileList,
-} from "@/components/admin/list-mobile-card";
-import { PageHeader } from "@/components/admin/page-header";
-import { ReleaseForm } from "@/components/releases/release-form";
+  describeDaysUntilLive,
+  formatInTimezone,
+  RELEASE_STATUS_TONE,
+} from "@/components/releases/release-format";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/session";
-import { listCourses } from "@/lib/records/courses/queries";
+import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
 import {
   getMonthlyRelease,
   listReleaseCommunications,
   listReleaseContents,
+  type MonthlyReleaseListItem,
 } from "@/lib/releases/queries";
-import {
-  COMMUNICATION_STATUS_LABELS,
-  COMMUNICATION_TYPE_LABELS,
-  CONTENT_TYPE_LABELS,
-} from "@/lib/releases/schemas";
+import { RELEASE_STATUS_LABELS } from "@/lib/releases/schemas";
 
 export default function ReleaseDetailPage({
   params,
@@ -43,162 +43,103 @@ export default function ReleaseDetailPage({
   );
 }
 
+function TextPanel({ title, text }: { title: string; text: string | null }) {
+  if (!text?.trim()) return null;
+  return (
+    <DataPanel title={title}>
+      <p className="px-4 py-4 text-sm leading-relaxed whitespace-pre-line text-foreground/90">
+        {text}
+      </p>
+    </DataPanel>
+  );
+}
+
+function ReleaseActions({ release }: { release: MonthlyReleaseListItem }) {
+  const links = [
+    { href: release.live_url, label: "Abrir transmissão" },
+    { href: release.recording_url, label: "Ver gravação" },
+  ].filter((link): link is { href: string; label: string } => Boolean(link.href?.trim()));
+
+  return (
+    <>
+      {links.map((link) => (
+        <Button
+          key={link.label}
+          variant="outline"
+          render={<a href={link.href} target="_blank" rel="noreferrer" />}
+        >
+          <ExternalLink size={ICON_SIZE.sm} strokeWidth={ICON_STROKE} absoluteStrokeWidth />
+          {link.label}
+        </Button>
+      ))}
+      <Button
+        variant="secondary"
+        render={<Link href={`/admin/lancamentos/${release.id}/editar`} />}
+      >
+        <Pencil size={ICON_SIZE.sm} strokeWidth={ICON_STROKE} absoluteStrokeWidth />
+        Editar
+      </Button>
+    </>
+  );
+}
+
 async function ReleaseDetailContent({
   params,
 }: Pick<PageProps<"/admin/lancamentos/[id]">, "params">) {
   await requirePermission("records:view");
   const { id } = await params;
-  const [release, communications, contents, courses] = await Promise.all([
+  const [release, communications, contents] = await Promise.all([
     getMonthlyRelease(id),
     listReleaseCommunications(id),
     listReleaseContents(id),
-    listCourses(),
   ]);
 
   if (!release) notFound();
 
+  const sent = communications.filter((item) => item.status === "sent").length;
+  const canceled = communications.filter((item) => item.status === "canceled").length;
+  const daysUntilLive = describeDaysUntilLive(release.live_at);
+  const courseName = release.course?.name ?? "—";
+
   return (
-    <>
-      <PageHeader
+    <div className="mx-auto mb-10 w-full max-w-5xl">
+      <EntityHero
+        leading={<EntityIcon icon={CalendarDays} />}
+        eyebrow={release.course?.name}
         title={release.title}
-        description={`${release.course?.name ?? "Curso"} · ${release.timezone}`}
+        badges={
+          <Badge variant={RELEASE_STATUS_TONE[release.status]}>
+            {RELEASE_STATUS_LABELS[release.status]}
+          </Badge>
+        }
+        actions={<ReleaseActions release={release} />}
+        details={[
+          { label: "Data da live", value: formatInTimezone(release.live_at, release.timezone) },
+          { label: "Fuso", value: release.timezone, title: release.timezone },
+          { label: "Professor", value: release.professor || "—" },
+          { label: "Curso", value: courseName, title: courseName },
+        ]}
       />
 
-      <section className="mb-8">
-        <h3 className="mb-3 font-medium">Comunicações</h3>
-        <DataPanel>
-          <div className="md:hidden">
-            {communications.length === 0 ? (
-              <ListMobileEmpty
-                icon={Megaphone}
-                title="Nenhuma comunicação planejada"
-                message="Defina as regras de antecedência para gerar o calendário deste lançamento."
-                action={{
-                  href: "/admin/configuracoes",
-                  label: "Ver regras de comunicação",
-                }}
-              />
-            ) : (
-              <ListMobileList>
-                {communications.map((item) => (
-                  <article
-                    key={item.id}
-                    className="space-y-1.5 rounded-2xl border border-border-subtle/70 bg-surface-elevated/50 px-3.5 py-3.5"
-                  >
-                    <h4 className="text-[0.9375rem] font-medium tracking-tight text-foreground">
-                      {COMMUNICATION_TYPE_LABELS[item.communication_type]}
-                    </h4>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="secondary">
-                        {COMMUNICATION_STATUS_LABELS[item.status]}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {item.scheduled_at
-                          ? new Date(item.scheduled_at).toLocaleString("pt-BR")
-                          : "Sem data"}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </ListMobileList>
-            )}
-          </div>
+      <StatGrid label="Situação do lançamento">
+        <StatCard
+          icon={Megaphone}
+          tone="info"
+          label="Comunicações planejadas"
+          value={communications.length}
+          hint={canceled > 0 ? `${canceled} canceladas` : undefined}
+        />
+        <StatCard icon={Send} tone="success" label="Comunicações enviadas" value={sent} />
+        <StatCard icon={Library} label="Conteúdos vinculados" value={contents.length} />
+        <StatCard icon={CalendarClock} tone="warning" label="Dias até a live" value={daysUntilLive} />
+      </StatGrid>
 
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Agendada para</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {communications.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3}>
-                      <ListEmptyState
-                        icon={Megaphone}
-                        title="Nenhuma comunicação planejada"
-                        message="Defina as regras de antecedência para gerar o calendário deste lançamento."
-                        action={{
-                          href: "/admin/configuracoes",
-                          label: "Ver regras de comunicação",
-                        }}
-                        compact
-                      />
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  communications.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        {COMMUNICATION_TYPE_LABELS[item.communication_type]}
-                      </TableCell>
-                      <TableCell>
-                        {item.scheduled_at
-                          ? new Date(item.scheduled_at).toLocaleString("pt-BR")
-                          : "—"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">
-                          {COMMUNICATION_STATUS_LABELS[item.status]}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </DataPanel>
-      </section>
-
-      <section className="mb-8">
-        <h3 className="mb-3 font-medium">Conteúdos associados</h3>
-        {contents.length === 0 ? (
-          <ListEmptyState
-            icon={Library}
-            title="Nenhum conteúdo vinculado"
-            message="Cadastre aulas ou materiais e associe-os a este lançamento."
-            action={{ href: "/admin/conteudos/novo", label: "Novo conteúdo" }}
-          />
-        ) : (
-          <>
-            <div className="md:hidden">
-              <DataPanel>
-                <ListMobileList>
-                  {contents.map((content) => (
-                    <ListMobileCard
-                      key={content.id}
-                      title={content.title}
-                      subtitle={CONTENT_TYPE_LABELS[content.content_type]}
-                      href={content.content_url}
-                      actionLabel="Abrir link"
-                      external
-                    />
-                  ))}
-                </ListMobileList>
-              </DataPanel>
-            </div>
-            <ul className="hidden space-y-2 text-sm md:block">
-              {contents.map((content) => (
-                <li key={content.id}>
-                  {content.title}{" "}
-                  <span className="text-muted-foreground">
-                    ({CONTENT_TYPE_LABELS[content.content_type]})
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
-
-      <ReleaseForm
-        release={release}
-        courses={courses.map((c) => ({ id: c.id, name: c.name }))}
-      />
-    </>
+      <div className="space-y-6">
+        <TextPanel title="Descrição" text={release.description} />
+        <TextPanel title="Conteúdo programático" text={release.syllabus} />
+        <ReleaseCommunicationsPanel communications={communications} timezone={release.timezone} />
+        <ReleaseContentsPanel contents={contents} />
+      </div>
+    </div>
   );
 }

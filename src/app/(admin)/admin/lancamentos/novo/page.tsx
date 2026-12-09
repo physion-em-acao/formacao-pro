@@ -1,5 +1,8 @@
+import { CalendarDays } from "lucide-react";
+
 import { AdminRoute } from "@/components/admin/admin-route";
-import { PageHeader } from "@/components/admin/page-header";
+import { EntityEditHeader } from "@/components/admin/entity/entity-edit-header";
+import { EntityIcon } from "@/components/admin/entity/entity-hero";
 import { ReleaseForm } from "@/components/releases/release-form";
 import { requirePermission } from "@/lib/auth/session";
 import { listCourses } from "@/lib/records/courses/queries";
@@ -17,12 +20,15 @@ async function NewReleaseContent() {
   const courses = await listCourses();
 
   return (
-    <>
-      <PageHeader
+    <div className="pb-10">
+      <EntityEditHeader
+        leading={<EntityIcon icon={CalendarDays} />}
         title="Novo lançamento"
-        description="As quatro comunicações serão planejadas automaticamente pelas regras configuráveis."
+        subtitle="As quatro comunicações serão planejadas automaticamente pelas regras configuráveis."
+        backHref="/admin/lancamentos"
+        backLabel="Voltar para lançamentos"
       />
       <ReleaseForm courses={courses.map((c) => ({ id: c.id, name: c.name }))} />
-    </>
+    </div>
   );
 }

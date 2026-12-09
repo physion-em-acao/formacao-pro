@@ -1,22 +1,29 @@
+import { FileText, Pencil } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AdminRoute } from "@/components/admin/admin-route";
-import { PageHeader } from "@/components/admin/page-header";
-import { TemplateForm } from "@/components/campaigns/template-form";
+import { DataPanel } from "@/components/admin/data-panel";
+import { EntityHero, EntityIcon } from "@/components/admin/entity/entity-hero";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/session";
 import { getTemplate } from "@/lib/campaigns/queries";
+import { ICON_SIZE, ICON_STROKE } from "@/lib/icons";
+import { formatDatePtBr } from "@/lib/records/students/format";
+import { COMMUNICATION_TYPE_LABELS } from "@/lib/releases/schemas";
 
-export default function EditTemplatePage({
+export default function TemplateDetailPage({
   params,
 }: PageProps<"/admin/templates/[id]">) {
   return (
     <AdminRoute>
-      <EditTemplateContent params={params} />
+      <TemplateDetailContent params={params} />
     </AdminRoute>
   );
 }
 
-async function EditTemplateContent({
+async function TemplateDetailContent({
   params,
 }: Pick<PageProps<"/admin/templates/[id]">, "params">) {
   await requirePermission("records:view");
@@ -24,13 +31,43 @@ async function EditTemplateContent({
   const template = await getTemplate(id);
   if (!template) notFound();
 
+  const typeLabel = COMMUNICATION_TYPE_LABELS[template.communication_type];
+
   return (
-    <>
-      <PageHeader
+    <div className="mx-auto mb-10 w-full max-w-5xl">
+      <EntityHero
+        leading={<EntityIcon icon={FileText} />}
         title={template.name}
-        description="Edite o conteúdo antes de gerar campanhas. Não use dados fictícios em envios reais."
+        badges={
+          <>
+            <Badge variant={template.is_active ? "success" : "neutral"}>
+              {template.is_active ? "Ativo" : "Inativo"}
+            </Badge>
+            <Badge variant="secondary">{typeLabel}</Badge>
+          </>
+        }
+        actions={
+          <Button
+            variant="secondary"
+            render={<Link href={`/admin/templates/${template.id}/editar`} />}
+          >
+            <Pencil size={ICON_SIZE.sm} strokeWidth={ICON_STROKE} absoluteStrokeWidth />
+            Editar
+          </Button>
+        }
+        details={[
+          { label: "Assunto", value: template.subject, title: template.subject },
+          { label: "Tipo", value: typeLabel },
+          { label: "Atualizado em", value: formatDatePtBr(template.updated_at) },
+        ]}
       />
-      <TemplateForm template={template} />
-    </>
+
+      <DataPanel title="Prévia">
+        <div
+          className="prose prose-invert prose-sm max-w-none p-4 text-foreground"
+          dangerouslySetInnerHTML={{ __html: template.html_body }}
+        />
+      </DataPanel>
+    </div>
   );
 }

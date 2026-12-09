@@ -1,5 +1,8 @@
+import { Send } from "lucide-react";
+
 import { AdminRoute } from "@/components/admin/admin-route";
-import { PageHeader } from "@/components/admin/page-header";
+import { EntityEditHeader } from "@/components/admin/entity/entity-edit-header";
+import { EntityIcon } from "@/components/admin/entity/entity-hero";
 import { CampaignForm } from "@/components/campaigns/campaign-form";
 import { requirePermission } from "@/lib/auth/session";
 
@@ -15,12 +18,15 @@ async function NewCampaignContent() {
   await requirePermission("records:view");
 
   return (
-    <>
-      <PageHeader
+    <div className="pb-10">
+      <EntityEditHeader
+        leading={<EntityIcon icon={Send} />}
         title="Nova campanha"
-        description="Cria rascunho local. O envio automático pelo sistema está desabilitado."
+        subtitle="Cria rascunho local. O envio automático pelo sistema está desabilitado."
+        backHref="/admin/campanhas"
+        backLabel="Voltar para campanhas"
       />
       <CampaignForm />
-    </>
+    </div>
   );
 }

@@ -72,7 +72,7 @@ export function EnrollmentForm({
         return;
       }
 
-      router.push("/admin/matriculas");
+      router.push(result.id ? `/admin/matriculas/${result.id}` : backHref);
       router.refresh();
     });
   });

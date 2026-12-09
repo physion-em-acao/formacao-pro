@@ -33,3 +33,12 @@ export const CAMPAIGN_STATUS_LABELS = {
   canceled: "Cancelada",
   error: "Erro",
 } as const;
+
+export const CAMPAIGN_STATUS_BADGE_VARIANTS = {
+  planned: "neutral",
+  draft_created: "info",
+  awaiting_approval: "warning",
+  sent: "success",
+  canceled: "neutral",
+  error: "destructive",
+} as const satisfies Record<keyof typeof CAMPAIGN_STATUS_LABELS, string>;

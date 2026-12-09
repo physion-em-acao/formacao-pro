@@ -1,13 +1,19 @@
+import { AlertTriangle, Send } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { AdminRoute } from "@/components/admin/admin-route";
 import { DataPanel } from "@/components/admin/data-panel";
-import { PageHeader } from "@/components/admin/page-header";
+import { EntityHero, EntityIcon, type EntityDetail } from "@/components/admin/entity/entity-hero";
 import { CampaignActions } from "@/components/campaigns/campaign-actions";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { requirePermission } from "@/lib/auth/session";
 import { getCampaign } from "@/lib/campaigns/queries";
-import { CAMPAIGN_STATUS_LABELS } from "@/lib/campaigns/schemas";
+import {
+  CAMPAIGN_STATUS_BADGE_VARIANTS,
+  CAMPAIGN_STATUS_LABELS,
+} from "@/lib/campaigns/schemas";
+import { formatDatePtBr, formatDateTimePtBr } from "@/lib/records/students/format";
 
 export default function CampaignDetailPage({
   params,
@@ -27,30 +33,60 @@ async function CampaignDetailContent({
   const campaign = await getCampaign(id);
   if (!campaign) notFound();
 
+  const details: EntityDetail[] = [
+    { label: "Assunto", value: campaign.subject, title: campaign.subject },
+    { label: "Audiência (tag)", value: campaign.audience_tag || "—" },
+    {
+      label: "ID Mailchimp",
+      value: campaign.mailchimp_campaign_id || "—",
+      title: campaign.mailchimp_campaign_id ?? undefined,
+    },
+    { label: "Criada em", value: formatDatePtBr(campaign.created_at) },
+    { label: "Atualizada em", value: formatDatePtBr(campaign.updated_at) },
+  ];
+  if (campaign.sent_at) {
+    details.push({ label: "Enviada em", value: formatDateTimePtBr(campaign.sent_at) });
+  }
+
   return (
-    <>
-      <PageHeader
+    <div className="mx-auto mb-10 w-full max-w-5xl">
+      <EntityHero
+        leading={<EntityIcon icon={Send} />}
+        eyebrow={campaign.subject}
         title={campaign.name}
-        description="Revise o conteúdo e prepare o rascunho. O envio final é feito manualmente no Mailchimp."
+        badges={
+          <Badge variant={CAMPAIGN_STATUS_BADGE_VARIANTS[campaign.status]}>
+            {CAMPAIGN_STATUS_LABELS[campaign.status]}
+          </Badge>
+        }
+        details={details}
       />
-      <div className="mb-4 flex items-center gap-2">
-        <Badge>{CAMPAIGN_STATUS_LABELS[campaign.status]}</Badge>
-        {campaign.mailchimp_campaign_id ? (
-          <span className="text-sm text-muted-foreground">
-            Mailchimp: {campaign.mailchimp_campaign_id}
-          </span>
+
+      <div className="space-y-6">
+        {campaign.error_message ? (
+          <Alert variant="destructive">
+            <AlertTriangle />
+            <AlertTitle>Erro na campanha</AlertTitle>
+            <AlertDescription>{campaign.error_message}</AlertDescription>
+          </Alert>
         ) : null}
+
+        <DataPanel
+          title="Ações"
+          description="Revise o conteúdo e prepare o rascunho. O envio final é feito manualmente no Mailchimp."
+        >
+          <div className="px-4 py-4">
+            <CampaignActions campaignId={campaign.id} />
+          </div>
+        </DataPanel>
+
+        <DataPanel title="Prévia do e-mail">
+          <div
+            className="prose prose-invert prose-sm max-w-none p-4 text-foreground"
+            dangerouslySetInnerHTML={{ __html: campaign.html_body }}
+          />
+        </DataPanel>
       </div>
-      {campaign.error_message ? (
-        <p className="mb-4 text-sm text-destructive">{campaign.error_message}</p>
-      ) : null}
-      <DataPanel title={campaign.subject} className="mb-6">
-        <div
-          className="prose prose-invert prose-sm max-w-none p-4 text-foreground"
-          dangerouslySetInnerHTML={{ __html: campaign.html_body }}
-        />
-      </DataPanel>
-      <CampaignActions campaignId={campaign.id} />
-    </>
+    </div>
   );
 }

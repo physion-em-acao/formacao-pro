@@ -1,5 +1,8 @@
+import { Library } from "lucide-react";
+
 import { AdminRoute } from "@/components/admin/admin-route";
-import { PageHeader } from "@/components/admin/page-header";
+import { EntityEditHeader } from "@/components/admin/entity/entity-edit-header";
+import { EntityIcon } from "@/components/admin/entity/entity-hero";
 import { ContentCreateForm } from "@/components/releases/content-form";
 import { requirePermission } from "@/lib/auth/session";
 import { listMonthlyReleases } from "@/lib/releases/queries";
@@ -17,10 +20,13 @@ async function NewContentContent() {
   const releases = await listMonthlyReleases();
 
   return (
-    <>
-      <PageHeader
+    <div className="pb-10">
+      <EntityEditHeader
+        leading={<EntityIcon icon={Library} />}
         title="Novo conteúdo"
-        description="Cadastre aulas, materiais ou arquivos vinculados a um lançamento."
+        subtitle="Cadastre aulas, materiais ou arquivos vinculados a um lançamento."
+        backHref="/admin/conteudos"
+        backLabel="Voltar para conteúdos"
       />
       <ContentCreateForm
         releases={releases.map((release) => ({
@@ -28,6 +34,6 @@ async function NewContentContent() {
           title: `${release.title} (${release.course?.name ?? "curso"})`,
         }))}
       />
-    </>
+    </div>
   );
 }

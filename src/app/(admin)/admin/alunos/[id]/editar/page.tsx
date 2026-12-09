@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { AdminRoute } from "@/components/admin/admin-route";
+import { EntityEditHeader } from "@/components/admin/entity/entity-edit-header";
+import { InitialsAvatar } from "@/components/admin/initials-avatar";
 import { StudentForm } from "@/components/records/student-form";
-import { EditHeader } from "@/components/records/student-profile/edit-header";
 import { requirePermission } from "@/lib/auth/session";
 import { getStudent } from "@/lib/records/students/queries";
 
@@ -28,8 +29,14 @@ async function EditStudentContent({
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl pb-10">
-      <EditHeader student={student} />
+    <div className="pb-10">
+      <EntityEditHeader
+        leading={<InitialsAvatar name={student.full_name} size="lg" className="ring-4 ring-card" />}
+        title="Editar cadastro"
+        subtitle={`${student.full_name} · ${student.email}`}
+        backHref={`/admin/alunos/${student.id}`}
+        backLabel="Voltar ao perfil"
+      />
       <StudentForm student={student} backHref={`/admin/alunos/${student.id}`} />
     </div>
   );

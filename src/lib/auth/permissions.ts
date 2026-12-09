@@ -39,3 +39,7 @@ const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
 export function can(role: AppRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission);
 }
+
+export function permissionsOf(role: AppRole): readonly Permission[] {
+  return ROLE_PERMISSIONS[role];
+}

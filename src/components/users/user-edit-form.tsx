@@ -51,7 +51,7 @@ export function UserEditForm({ user, actorRole, actorUserId, backHref }: UserEdi
         form.setError("root", { message: result.error });
         return;
       }
-      router.push("/admin/usuarios");
+      router.push(`/admin/usuarios/${user.id}`);
       router.refresh();
     });
   });

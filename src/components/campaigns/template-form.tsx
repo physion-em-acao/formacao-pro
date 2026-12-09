@@ -35,9 +35,13 @@ const PREVIEW_VARS = {
 
 interface TemplateFormProps {
   template: MessageTemplate;
+  backHref?: string;
 }
 
-export function TemplateForm({ template }: TemplateFormProps) {
+export function TemplateForm({
+  template,
+  backHref = "/admin/templates",
+}: TemplateFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const form = useForm<TemplateFormInput>({
@@ -66,7 +70,9 @@ export function TemplateForm({ template }: TemplateFormProps) {
         form.setError("root", { message: result.error });
         return;
       }
-      router.push("/admin/templates");
+      router.push(
+        result.id ? `/admin/templates/${result.id}` : "/admin/templates",
+      );
       router.refresh();
     });
   });
@@ -75,7 +81,7 @@ export function TemplateForm({ template }: TemplateFormProps) {
     <div className="grid items-start gap-8 lg:grid-cols-2">
       <FormShell
         onSubmit={onSubmit}
-        backHref="/admin/templates"
+        backHref={backHref}
         submitLabel="Salvar template"
         pending={pending}
         isDirty={isDirty}
