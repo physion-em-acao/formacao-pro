@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AUTH_BRAND } from "@/components/auth/auth-brand";
+import { BRAND_BOLT_PATH } from "@/components/brand/brand-bolt";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -37,10 +38,7 @@ function AuthBrandMark({ compact = false }: { compact?: boolean }) {
           xmlns="http://www.w3.org/2000/svg"
           className="size-[58%] text-primary"
         >
-          <path
-            d="M13.2 2.5 5.8 13.1h5.2L9.9 21.5l8.2-12.4h-5.1L13.2 2.5Z"
-            fill="currentColor"
-          />
+          <path d={BRAND_BOLT_PATH} fill="currentColor" />
         </svg>
       </span>
     </div>

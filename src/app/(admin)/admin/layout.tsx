@@ -7,6 +7,7 @@ import {
   AdminSidebarSkeleton,
 } from "@/components/admin/admin-sidebar";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 
 // Layout autenticado: não há shell estático útil sem a sessão.
 export const instant = false;
@@ -20,9 +21,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         </Suspense>
       }
       mobileNav={
-        <Suspense fallback={<AdminMobileNavSkeleton />}>
-          <AdminMobileNav />
-        </Suspense>
+        <>
+          <Suspense fallback={<AdminMobileNavSkeleton />}>
+            <AdminMobileNav />
+          </Suspense>
+          <InstallPrompt />
+        </>
       }
     >
       {children}

@@ -116,7 +116,7 @@ export function AdminBottomNav({ allowedHrefs }: AdminBottomNavProps) {
           <DialogHeader className="border-b border-border-subtle px-5 py-4 text-left">
             <DialogTitle>Mais opções</DialogTitle>
           </DialogHeader>
-          <div className="overflow-y-auto px-3 py-3">
+          <div className="overflow-y-auto px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
             <ul className="flex flex-col gap-1">
               {moreItems.map((item) => {
                 const active = isNavItemActive(pathname, item.href);

@@ -16,7 +16,8 @@ function AdminShellInner({ sidebar, mobileNav, children }: AdminShellProps) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg-primary md:flex-row">
-      <header className="z-30 flex shrink-0 items-center gap-3 border-b border-border-subtle bg-sidebar px-4 py-3 md:hidden">
+      {/* Safe-area: no modo standalone (status bar translúcida) o header desce abaixo do notch. */}
+      <header className="z-30 flex shrink-0 items-center gap-3 border-b border-border-subtle bg-sidebar px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 md:hidden">
         <FormacaoProLogo size="sm" href="/admin" />
       </header>
 

@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 
+import { BRAND_BOLT_PATH } from "./brand-bolt";
+
 type BrandLoaderProps = {
   label?: string;
   className?: string;
@@ -80,10 +82,7 @@ export function BrandLoader({
           xmlns="http://www.w3.org/2000/svg"
           className="relative z-10 size-[58%] text-primary"
         >
-          <path
-            d="M13.2 2.5 5.8 13.1h5.2L9.9 21.5l8.2-12.4h-5.1L13.2 2.5Z"
-            fill="currentColor"
-          />
+          <path d={BRAND_BOLT_PATH} fill="currentColor" />
         </svg>
       </div>
 
