@@ -114,12 +114,7 @@ export function BrandLoaderOverlay({
   label?: string;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-bg-primary/80 backdrop-blur-sm"
-      role="status"
-      aria-live="polite"
-      aria-label={label}
-    >
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-bg-primary/80 backdrop-blur-sm">
       <BrandLoader label={label} size="md" />
     </div>
   );
