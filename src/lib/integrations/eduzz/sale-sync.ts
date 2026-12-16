@@ -22,7 +22,12 @@ export async function syncEduzzSale(params: {
 
   if (!saleId || event.amountCents == null || event.amountCents < 0) return;
 
-  const ledgerStatus = mapped === "active" || mapped === "completed" ? "paid" : mapped;
+  const ledgerStatus =
+    mapped === "active" || mapped === "completed"
+      ? "paid"
+      : mapped === "overdue"
+        ? "expired"
+        : mapped;
   const outcome = await upsertEduzzSaleLedger({
     supabase,
     eduzzSaleId: saleId,

@@ -2,6 +2,7 @@ import {
   BookOpen,
   CalendarDays,
   ClipboardList,
+  FileBarChart,
   FileText,
   FolderKanban,
   Gauge,
@@ -76,6 +77,14 @@ export const adminNavItems: readonly AdminNavItem[] = [
     stage: 2,
   },
   {
+    href: "/admin/relatorios",
+    label: "Relatórios",
+    description: "Alunos, matrículas e financeiro, com exportação em PDF e Excel.",
+    permission: "records:view",
+    icon: FileBarChart,
+    stage: 6,
+  },
+  {
     href: "/admin/lancamentos",
     label: "Lançamentos",
     description: "Calendário de lives por curso, reagendamentos e gravações.",
@@ -148,12 +157,13 @@ export const adminNavGroups: readonly AdminNavGroup[] = [
   {
     id: "gerenciamento",
     label: "Gerenciamento",
-    description: "Cadastros da base: alunos, cursos e matrículas.",
+    description: "Cadastros da base e relatórios: alunos, cursos e matrículas.",
     icon: FolderKanban,
     items: [
       byHref("/admin/alunos"),
       byHref("/admin/cursos"),
       byHref("/admin/matriculas"),
+      byHref("/admin/relatorios"),
     ],
   },
   {

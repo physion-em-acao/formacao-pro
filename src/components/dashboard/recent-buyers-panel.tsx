@@ -14,7 +14,8 @@ import type { EnrollmentStatus } from "@/types/database";
 const ATTENTION_STATUS: Partial<
   Record<EnrollmentStatus, { label: string; variant: "warning" | "destructive" | "info" }>
 > = {
-  expired: { label: "Em atraso", variant: "warning" },
+  overdue: { label: "Em atraso", variant: "warning" },
+  expired: { label: "Expirada", variant: "warning" },
   cancelled: { label: "Cancelada", variant: "destructive" },
   pending: { label: "Pendente", variant: "info" },
 };

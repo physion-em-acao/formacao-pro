@@ -144,6 +144,7 @@ const EMPTY_STATUS_COUNTS: EnrollmentStatusCounts = {
   cancelled: 0,
   completed: 0,
   expired: 0,
+  overdue: 0,
 };
 
 /** Contagem de matrículas por status (opcionalmente de um curso). */
@@ -186,6 +187,7 @@ export async function countStudentsByEnrollmentStatus(): Promise<EnrollmentStatu
     cancelled: new Set(),
     completed: new Set(),
     expired: new Set(),
+    overdue: new Set(),
   };
 
   for (const row of data ?? []) {
@@ -198,5 +200,6 @@ export async function countStudentsByEnrollmentStatus(): Promise<EnrollmentStatu
     cancelled: byStatus.cancelled.size,
     completed: byStatus.completed.size,
     expired: byStatus.expired.size,
+    overdue: byStatus.overdue.size,
   };
 }

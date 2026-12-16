@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, EnrollmentStatus } from "@/types/database";
 
+import { revokesAccess } from "./events";
 import type { EduzzNormalizedEvent } from "./types";
 
 export async function findCoursesForEvent(
@@ -73,7 +74,7 @@ export async function upsertEnrollment(params: {
     sale_amount_cents: event.amountCents,
     sale_currency: event.currency ?? "BRL",
     cancelled_at: status === "cancelled" ? now : null,
-    expires_at: status === "expired" ? now : null,
+    expires_at: revokesAccess(status) ? now : null,
   };
 
   if (existing) {
@@ -89,7 +90,7 @@ export async function upsertEnrollment(params: {
           event.amountCents != null ? event.amountCents : undefined,
         sale_currency: event.currency ?? undefined,
         cancelled_at: row.cancelled_at,
-        expires_at: status === "expired" ? now : undefined,
+        expires_at: revokesAccess(status) ? now : undefined,
         // Preserva enrolled_at original da compra em updates de status.
       })
       .eq("id", existing.id);

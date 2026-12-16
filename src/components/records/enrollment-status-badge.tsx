@@ -7,7 +7,8 @@ const VARIANT: Record<
   "success" | "warning" | "destructive" | "info" | "neutral"
 > = {
   active: "success",
-  expired: "warning",
+  overdue: "warning",
+  expired: "neutral",
   cancelled: "destructive",
   pending: "info",
   completed: "neutral",

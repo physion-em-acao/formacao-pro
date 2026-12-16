@@ -21,7 +21,8 @@ export function StudentStatusShortcuts({
       items={[
         { value: null, label: "Todos", dot: "bg-muted-foreground/60" },
         { value: "active", label: "Ativos", dot: "bg-success", count: counts.active },
-        { value: "expired", label: "Em atraso", dot: "bg-warning", count: counts.expired },
+        { value: "overdue", label: "Em atraso", dot: "bg-warning", count: counts.overdue },
+        { value: "expired", label: "Expirados", dot: "bg-muted-foreground/60", count: counts.expired },
         { value: "pending", label: "Pendentes", dot: "bg-info", count: counts.pending },
         { value: "cancelled", label: "Cancelados", dot: "bg-destructive", count: counts.cancelled },
       ]}

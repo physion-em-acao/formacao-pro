@@ -32,6 +32,7 @@ const STATUS_OPTIONS: Array<{ value: EnrollmentFormInput["status"]; label: strin
   { value: "active", label: "Ativa" },
   { value: "cancelled", label: "Cancelada" },
   { value: "completed", label: "Concluída" },
+  { value: "overdue", label: "Em atraso" },
   { value: "expired", label: "Expirada" },
 ];
 

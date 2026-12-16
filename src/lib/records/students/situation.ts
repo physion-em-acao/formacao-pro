@@ -8,6 +8,7 @@ import type { EnrollmentStatus } from "@/types/database";
 /** Ordem de relevância para resumir várias matrículas num único status. */
 const STATUS_PRIORITY: EnrollmentStatus[] = [
   "active",
+  "overdue",
   "pending",
   "expired",
   "cancelled",

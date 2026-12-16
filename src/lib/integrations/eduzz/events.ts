@@ -1,3 +1,5 @@
+import type { EnrollmentStatus } from "@/types/database";
+
 import type { EduzzEventFamily, EduzzMappedStatus } from "./types";
 
 /** Eventos oficiais usados pela Formação Pro (docs Eduzz Developers). */
@@ -33,9 +35,14 @@ export function eventFamily(eventName: string): EduzzEventFamily {
   return "unknown";
 }
 
+/** Status que encerram o acesso agora, sem cancelamento definitivo. */
+export function revokesAccess(status: EnrollmentStatus): boolean {
+  return status === "expired" || status === "overdue";
+}
+
 /**
  * Mapeia eventos/status oficiais para enrollment_status.
- * Atraso/suspensão usam `expired` (acesso removido sem cancelamento definitivo).
+ * Atraso/suspensão de contrato usam `overdue`; fatura vencida usa `expired`.
  */
 export function mapInvoiceEventToStatus(eventName: string): EduzzMappedStatus {
   switch (eventName) {
@@ -78,7 +85,7 @@ export function mapContractToStatus(params: {
     status === "late" ||
     status === "defaulter"
   ) {
-    return "expired";
+    return "overdue";
   }
 
   if (status === "finished") return "completed";

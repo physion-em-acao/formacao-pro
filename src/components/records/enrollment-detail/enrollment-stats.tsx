@@ -10,7 +10,8 @@ import type { EnrollmentStatus } from "@/types/database";
 
 const STATUS_TONE: Record<EnrollmentStatus, StatTone> = {
   active: "success",
-  expired: "warning",
+  overdue: "warning",
+  expired: "neutral",
   cancelled: "danger",
   pending: "info",
   completed: "neutral",

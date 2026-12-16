@@ -17,7 +17,8 @@ export type EnrollmentStatus =
   | "active"
   | "cancelled"
   | "completed"
-  | "expired";
+  | "expired"
+  | "overdue";
 export type WebhookEventStatus =
   | "received"
   | "processed"

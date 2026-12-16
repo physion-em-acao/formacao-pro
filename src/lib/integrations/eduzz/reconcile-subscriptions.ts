@@ -9,6 +9,7 @@ import {
   listEduzzSubscriptions,
   type EduzzSubscriptionListItem,
 } from "./client";
+import { revokesAccess } from "./events";
 
 export interface SubscriptionReconcileReport {
   checked: number;
@@ -48,7 +49,7 @@ export function mapSubscriptionStatus(
     normalized === "suspended"
   ) {
     // Atraso/suspensão: remove acesso sem cancelamento definitivo.
-    return "expired";
+    return "overdue";
   }
   if (normalized === "canceled" || normalized === "cancelled") {
     return "cancelled";
@@ -244,7 +245,7 @@ export async function reconcileEduzzSubscriptions(
                 ? String(sub.firstInvoiceId)
                 : undefined,
             cancelled_at: targetStatus === "cancelled" ? now : null,
-            expires_at: targetStatus === "expired" ? now : null,
+            expires_at: revokesAccess(targetStatus) ? now : null,
           })
           .eq("id", enrollment.id);
 

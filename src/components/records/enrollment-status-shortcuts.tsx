@@ -21,8 +21,9 @@ export function EnrollmentStatusShortcuts({
       items={[
         { value: null, label: "Todas", dot: "bg-muted-foreground/60" },
         { value: "active", label: "Ativas", dot: "bg-success", count: counts.active },
-        { value: "expired", label: "Em atraso", dot: "bg-warning", count: counts.expired },
+        { value: "overdue", label: "Em atraso", dot: "bg-warning", count: counts.overdue },
         { value: "pending", label: "Pendentes", dot: "bg-info", count: counts.pending },
+        { value: "expired", label: "Expiradas", dot: "bg-muted-foreground/60", count: counts.expired },
         { value: "completed", label: "Concluídas", dot: "bg-muted-foreground", count: counts.completed },
         { value: "cancelled", label: "Canceladas", dot: "bg-destructive", count: counts.cancelled },
       ]}
