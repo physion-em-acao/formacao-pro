@@ -6,6 +6,7 @@ import {
   FolderKanban,
   Gauge,
   Library,
+  Link2,
   Mail,
   Megaphone,
   Settings,
@@ -107,6 +108,14 @@ export const adminNavItems: readonly AdminNavItem[] = [
     stage: 5,
   },
   {
+    href: "/admin/links",
+    label: "Links curtos",
+    description: "Encurtador próprio com contagem de cliques.",
+    permission: "records:view",
+    icon: Link2,
+    stage: 5,
+  },
+  {
     href: "/admin/usuarios",
     label: "Usuários",
     description: "Convite e gestão dos usuários do painel administrativo.",
@@ -157,9 +166,13 @@ export const adminNavGroups: readonly AdminNavGroup[] = [
   {
     id: "comunicacao",
     label: "Comunicação",
-    description: "Campanhas e modelos de mensagem.",
+    description: "Campanhas, modelos de mensagem e links curtos.",
     icon: Megaphone,
-    items: [byHref("/admin/campanhas"), byHref("/admin/templates")],
+    items: [
+      byHref("/admin/campanhas"),
+      byHref("/admin/templates"),
+      byHref("/admin/links"),
+    ],
   },
   {
     id: "sistema",

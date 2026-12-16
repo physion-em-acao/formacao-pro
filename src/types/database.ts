@@ -548,6 +548,32 @@ export interface Database {
         >;
         Relationships: [];
       };
+      short_links: {
+        Row: {
+          id: string;
+          slug: string;
+          destination_url: string;
+          title: string;
+          is_active: boolean;
+          clicks: number;
+          last_clicked_at: string | null;
+          created_by: string | null;
+        } & Timestamps;
+        Insert: {
+          id?: string;
+          slug: string;
+          destination_url: string;
+          title: string;
+          is_active?: boolean;
+          clicks?: number;
+          last_clicked_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["short_links"]["Insert"]>;
+        Relationships: [];
+      };
       notifications: {
         Row: {
           id: string;
@@ -586,6 +612,10 @@ export interface Database {
       has_any_role: {
         Args: { roles: AppRole[] };
         Returns: boolean;
+      };
+      resolve_short_link: {
+        Args: { p_slug: string };
+        Returns: string | null;
       };
     };
     Enums: {
