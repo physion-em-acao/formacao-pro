@@ -1,4 +1,5 @@
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import type { LucideProps } from "lucide-react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 
@@ -14,10 +15,17 @@ import { cn } from "@/lib/utils";
 
 type MetricTone = "default" | "success" | "warning" | "danger" | "info";
 
+/** Lucide ou glifo de marca com a mesma API de tamanho. */
+export type MetricIcon = ComponentType<
+  Pick<LucideProps, "size" | "className" | "strokeWidth" | "absoluteStrokeWidth">
+>;
+
 interface MetricCardProps {
   label: string;
   value: string | number;
-  icon?: LucideIcon;
+  /** Linha auxiliar sob o valor (ex.: quantidade do mês). */
+  hint?: string;
+  icon?: MetricIcon;
   href?: string;
   tone?: MetricTone;
   emphasis?: boolean;
@@ -39,6 +47,7 @@ const TONE_ICON: Record<MetricTone, string> = {
 export function MetricCard({
   label,
   value,
+  hint,
   icon: Icon,
   href,
   tone = "default",
@@ -76,37 +85,42 @@ export function MetricCard({
             </span>
           ) : null}
         </div>
-        <div className="flex items-end justify-between gap-2">
-          <CardTitle
-            className={cn(
-              "leading-none font-semibold tracking-tight",
-              emphasis
-                ? "text-2xl md:text-[1.85rem]"
-                : typeof value === "string" && value.length > 8
-                  ? "text-xl md:text-2xl"
-                  : "text-[1.65rem] md:text-[1.85rem]",
-            )}
-          >
-            {value}
-          </CardTitle>
-          {trend ? (
-            <Badge
-              variant={
-                trend.direction === "up"
-                  ? "success"
-                  : trend.direction === "down"
-                    ? "destructive"
-                    : "neutral"
-              }
-              className="gap-1"
+        <div className="space-y-1.5">
+          <div className="flex items-end justify-between gap-2">
+            <CardTitle
+              className={cn(
+                "leading-none font-semibold tracking-tight",
+                emphasis
+                  ? "text-2xl md:text-[1.85rem]"
+                  : typeof value === "string" && value.length > 8
+                    ? "text-xl md:text-2xl"
+                    : "text-[1.65rem] md:text-[1.85rem]",
+              )}
             >
-              {trend.direction === "up" ? (
-                <TrendingUp size={ICON_SIZE.xs} strokeWidth={ICON_STROKE} />
-              ) : trend.direction === "down" ? (
-                <TrendingDown size={ICON_SIZE.xs} strokeWidth={ICON_STROKE} />
-              ) : null}
-              {trend.value}
-            </Badge>
+              {value}
+            </CardTitle>
+            {trend ? (
+              <Badge
+                variant={
+                  trend.direction === "up"
+                    ? "success"
+                    : trend.direction === "down"
+                      ? "destructive"
+                      : "neutral"
+                }
+                className="gap-1"
+              >
+                {trend.direction === "up" ? (
+                  <TrendingUp size={ICON_SIZE.xs} strokeWidth={ICON_STROKE} />
+                ) : trend.direction === "down" ? (
+                  <TrendingDown size={ICON_SIZE.xs} strokeWidth={ICON_STROKE} />
+                ) : null}
+                {trend.value}
+              </Badge>
+            ) : null}
+          </div>
+          {hint ? (
+            <p className="text-xs text-muted-foreground tabular-nums">{hint}</p>
           ) : null}
         </div>
       </CardHeader>

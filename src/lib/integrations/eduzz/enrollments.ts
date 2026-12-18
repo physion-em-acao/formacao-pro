@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, EnrollmentStatus } from "@/types/database";
 
 import { revokesAccess } from "./events";
+import { canonicalEduzzProductIds } from "./products";
 import type { EduzzNormalizedEvent } from "./types";
 
 export async function findCoursesForEvent(
@@ -17,7 +18,7 @@ export async function findCoursesForEvent(
     const { data } = await supabase
       .from("courses")
       .select("id, eduzz_product_id")
-      .in("eduzz_product_id", event.productIds);
+      .in("eduzz_product_id", canonicalEduzzProductIds(event.productIds));
 
     for (const course of data ?? []) {
       if (course.eduzz_product_id) {

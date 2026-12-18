@@ -7,13 +7,17 @@ import { OperationsSection } from "@/components/dashboard/operations-section";
 import { SalesSection } from "@/components/dashboard/sales-section";
 import { StudentsSection } from "@/components/dashboard/students-section";
 import { Button } from "@/components/ui/button";
+import { parseOptionalString } from "@/lib/admin/list-params";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import {
   countAwaitingCampaigns,
   countSentCampaigns,
 } from "@/lib/campaigns/queries";
-import { countActiveEnrollmentsByCourse } from "@/lib/records/courses/queries";
+import {
+  countActiveEnrollmentsByCourse,
+  listCourses,
+} from "@/lib/records/courses/queries";
 import { getEnrollmentEvolution } from "@/lib/records/enrollments/evolution";
 import {
   countEnrollmentsByStatus,
@@ -29,19 +33,40 @@ import {
   countUpcomingLives,
 } from "@/lib/releases/queries";
 
-export default function DashboardPage() {
+export default function DashboardPage({
+  searchParams,
+}: PageProps<"/admin">) {
   return (
     <AdminRoute>
-      <DashboardContent />
+      <DashboardContent searchParams={searchParams} />
     </AdminRoute>
   );
 }
 
-async function DashboardContent() {
+async function DashboardContent({
+  searchParams,
+}: Pick<PageProps<"/admin">, "searchParams">) {
   const session = await requirePermission("records:view");
   const firstName = (session.fullName ?? session.email).split(" ")[0];
   const canViewSales = can(session.role, "sales:view");
   const canManageSettings = can(session.role, "settings:manage");
+
+  const params = await searchParams;
+  const requestedCourseId = parseOptionalString(params.curso);
+
+  const salesCourses = canViewSales
+    ? (await listCourses()).filter(
+        (course) => course.is_active && course.eduzz_product_id,
+      )
+    : [];
+  const selectedCourseId =
+    requestedCourseId &&
+    salesCourses.some((course) => course.id === requestedCourseId)
+      ? requestedCourseId
+      : "";
+  const salesFilter = selectedCourseId
+    ? { courseId: selectedCourseId }
+    : {};
 
   const [
     studentsByStatus,
@@ -58,15 +83,19 @@ async function DashboardContent() {
   ] = await Promise.all([
     countStudentsByEnrollmentStatus(),
     countEnrollmentsByStatus(),
-    canViewSales ? getSalesTotals() : Promise.resolve(null),
-    canViewSales ? getSalesByOrigin() : Promise.resolve([]),
+    canViewSales ? getSalesTotals(salesFilter) : Promise.resolve(null),
+    canViewSales ? getSalesByOrigin(salesFilter) : Promise.resolve([]),
     countActiveEnrollmentsByCourse(),
-    canViewSales ? getEnrollmentEvolution() : Promise.resolve(null),
+    canViewSales
+      ? getEnrollmentEvolution(selectedCourseId || undefined)
+      : Promise.resolve(null),
     countUpcomingLives(),
     countPendingRecordings(),
     countAwaitingCampaigns(),
     countSentCampaigns(),
-    canViewSales ? getRecentBuyers(5) : Promise.resolve([]),
+    canViewSales
+      ? getRecentBuyers(5, selectedCourseId || undefined)
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -105,6 +134,11 @@ async function DashboardContent() {
           byOrigin={salesByOrigin}
           evolution={enrollmentEvolution}
           recentBuyers={recentBuyers}
+          courses={salesCourses.map((course) => ({
+            id: course.id,
+            name: course.name,
+          }))}
+          selectedCourseId={selectedCourseId}
         />
       ) : null}
 

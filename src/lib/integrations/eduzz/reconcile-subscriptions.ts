@@ -10,6 +10,7 @@ import {
   type EduzzSubscriptionListItem,
 } from "./client";
 import { revokesAccess } from "./events";
+import { expandCourseByProduct } from "./products";
 
 export interface SubscriptionReconcileReport {
   checked: number;
@@ -152,12 +153,13 @@ export async function reconcileEduzzSubscriptions(
 
   if (coursesError) throw new Error(coursesError.message);
 
-  const courseByProduct = new Map<string, string>();
-  for (const course of courses ?? []) {
-    if (course.eduzz_product_id) {
-      courseByProduct.set(String(course.eduzz_product_id), course.id);
-    }
-  }
+  const courseByProduct = expandCourseByProduct(
+    new Map(
+      (courses ?? [])
+        .filter((course) => course.eduzz_product_id)
+        .map((course) => [String(course.eduzz_product_id), course.id]),
+    ),
+  );
 
   let page = 1;
   let totalPages = 1;

@@ -5,10 +5,13 @@ import { unstable_cache } from "next/cache";
 import { listEduzzSales } from "@/lib/integrations/eduzz/client";
 import { eduzzMoneyToCents } from "@/lib/integrations/eduzz/money";
 import { resolveSaleOriginAttribution } from "@/lib/integrations/eduzz/origin";
+import { isTrackedEduzzProduct } from "@/lib/integrations/eduzz/products";
 import { createClient } from "@/lib/supabase/server";
 
 import {
-  SALES_PRODUCT_ID,
+  EMPTY_SALES_TOTALS,
+  resolvePaidSalesChannel,
+  SALES_PRODUCT_IDS,
   SALES_REPORTING_START,
   type SalesOriginPoint,
   type SalesTotals,
@@ -18,14 +21,11 @@ export type { SalesOriginPoint, SalesTotals } from "./sales-types";
 export {
   formatSaleBrl,
   SALES_PRODUCT_ID,
+  SALES_PRODUCT_IDS,
   SALES_REPORTING_START,
 } from "./sales-types";
 
-const EMPTY_TOTALS: SalesTotals = {
-  totalCents: 0,
-  monthCents: 0,
-  currency: "BRL",
-};
+const EMPTY_TOTALS = EMPTY_SALES_TOTALS;
 
 function partsInSaoPaulo(date: Date) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -71,43 +71,117 @@ function isMissingOriginColumnError(error: {
   );
 }
 
-function accumulatePaidSales(
-  rows: Array<{ amount_cents: number; currency: string | null; paid_at: string | null }>,
-): SalesTotals {
+type PaidSaleRow = {
+  amount_cents: number;
+  currency: string | null;
+  paid_at: string | null;
+  utm_source?: string | null;
+  origin_label?: string | null;
+};
+
+function accumulatePaidSales(rows: PaidSaleRow[]): SalesTotals {
   const nowParts = partsInSaoPaulo(new Date());
-  let totalCents = 0;
-  let monthCents = 0;
-  let currency = "BRL";
+  const totals: SalesTotals = {
+    totalCents: 0,
+    monthCents: 0,
+    currency: "BRL",
+    monthInstagram: { count: 0, amountCents: 0 },
+    monthMeta: { count: 0, amountCents: 0 },
+  };
 
   for (const row of rows) {
     const amount = row.amount_cents ?? 0;
     if (amount <= 0) continue;
-    if (row.currency) currency = row.currency;
-    totalCents += amount;
+    if (row.currency) totals.currency = row.currency;
+    totals.totalCents += amount;
 
     if (!row.paid_at) continue;
     const paidParts = partsInSaoPaulo(new Date(row.paid_at));
     if (
-      paidParts.year === nowParts.year &&
-      paidParts.month === nowParts.month
+      paidParts.year !== nowParts.year ||
+      paidParts.month !== nowParts.month
     ) {
-      monthCents += amount;
+      continue;
+    }
+
+    totals.monthCents += amount;
+    const channel = resolvePaidSalesChannel(row.utm_source, row.origin_label);
+    if (channel === "instagram") {
+      totals.monthInstagram.count += 1;
+      totals.monthInstagram.amountCents += amount;
+    } else if (channel === "meta") {
+      totals.monthMeta.count += 1;
+      totals.monthMeta.amountCents += amount;
     }
   }
 
-  return { totalCents, monthCents, currency };
+  return totals;
 }
 
-async function getSalesTotalsFromLedger(): Promise<SalesTotals | null> {
+export type SalesCourseFilter = {
+  /** Quando definido, restringe ao curso; omitido = todos os produtos acompanhados. */
+  courseId?: string;
+};
+
+async function resolveCourseProductId(
+  courseId: string | undefined,
+): Promise<string | null> {
+  if (!courseId) return null;
   const supabase = await createClient();
   const { data, error } = await supabase
+    .from("courses")
+    .select("eduzz_product_id")
+    .eq("id", courseId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.eduzz_product_id ? String(data.eduzz_product_id) : null;
+}
+
+function matchesProductFilter(
+  productId: string | null,
+  onlyProductId: string | null | undefined,
+): boolean {
+  if (!isTrackedEduzzProduct(productId)) return false;
+  if (!onlyProductId) return true;
+  return productId === onlyProductId;
+}
+
+async function getSalesTotalsFromLedger(
+  courseId?: string,
+): Promise<SalesTotals | null> {
+  const supabase = await createClient();
+  let query = supabase
     .from("eduzz_sales")
-    .select("amount_cents, currency, paid_at, status")
+    .select("amount_cents, currency, paid_at, status, utm_source, origin_label")
     .eq("status", "paid")
     .gte("paid_at", `${SALES_REPORTING_START}T00:00:00.000Z`);
+  if (courseId) query = query.eq("course_id", courseId);
+
+  const { data, error } = await query;
 
   if (error) {
     if (isMissingRelationError(error)) return null;
+
+    // Migration de origem ainda não aplicada: totais sem canais.
+    if (isMissingOriginColumnError(error)) {
+      let fallbackQuery = supabase
+        .from("eduzz_sales")
+        .select("amount_cents, currency, paid_at, status")
+        .eq("status", "paid")
+        .gte("paid_at", `${SALES_REPORTING_START}T00:00:00.000Z`);
+      if (courseId) fallbackQuery = fallbackQuery.eq("course_id", courseId);
+
+      const fallback = await fallbackQuery;
+
+      if (fallback.error) {
+        if (isMissingRelationError(fallback.error)) return null;
+        throw new Error(fallback.error.message);
+      }
+
+      if (!fallback.data || fallback.data.length === 0) return null;
+      return accumulatePaidSales(fallback.data);
+    }
+
     throw new Error(error.message);
   }
 
@@ -115,13 +189,11 @@ async function getSalesTotalsFromLedger(): Promise<SalesTotals | null> {
   return accumulatePaidSales(data);
 }
 
-async function fetchEduzzPaidTotalsUncached(): Promise<SalesTotals> {
+async function fetchEduzzPaidTotalsUncached(
+  onlyProductId: string | null,
+): Promise<SalesTotals> {
   const endDate = new Date().toISOString().slice(0, 10);
-  const rows: Array<{
-    amount_cents: number;
-    currency: string | null;
-    paid_at: string | null;
-  }> = [];
+  const rows: PaidSaleRow[] = [];
 
   let page = 1;
   let pages = 1;
@@ -137,16 +209,32 @@ async function fetchEduzzPaidTotalsUncached(): Promise<SalesTotals> {
 
     for (const sale of response.items ?? []) {
       const productId = sale.product?.id != null ? String(sale.product.id) : null;
-      if (productId !== SALES_PRODUCT_ID) continue;
+      if (!matchesProductFilter(productId, onlyProductId)) continue;
       if ((sale.status || "").toLowerCase() !== "paid") continue;
 
       const cents = eduzzMoneyToCents(sale.total);
       if (cents == null || cents <= 0) continue;
 
+      const origin = resolveSaleOriginAttribution({
+        utm: sale.utm,
+        affiliate: sale.affiliate
+          ? {
+              id: sale.affiliate.id != null ? String(sale.affiliate.id) : null,
+              name: sale.affiliate.name ?? null,
+              email: sale.affiliate.email ?? null,
+            }
+          : null,
+        tracker: sale.tracker,
+        tracker2: sale.tracker2,
+        tracker3: sale.tracker3,
+      });
+
       rows.push({
         amount_cents: cents,
         currency: sale.total?.currency ?? sale.currency ?? "BRL",
         paid_at: sale.paidAt ?? sale.createdAt ?? null,
+        utm_source: origin.utmSource,
+        origin_label: origin.originLabel,
       });
     }
 
@@ -157,25 +245,32 @@ async function fetchEduzzPaidTotalsUncached(): Promise<SalesTotals> {
 }
 
 const getSalesTotalsFromEduzzCached = unstable_cache(
-  fetchEduzzPaidTotalsUncached,
-  ["eduzz-paid-sales-totals", SALES_PRODUCT_ID, SALES_REPORTING_START],
+  async (onlyProductId: string | null) =>
+    fetchEduzzPaidTotalsUncached(onlyProductId),
+  ["eduzz-paid-sales-totals", SALES_PRODUCT_IDS.join(","), SALES_REPORTING_START],
   { revalidate: 600 },
 );
 
 /**
- * Totais de receita das vendas **pagas** do produto Formação Pro desde 10/09/2026.
+ * Totais de receita das vendas **pagas** desde 10/09/2026.
  * Prefere ledger `eduzz_sales`; se a tabela ainda não existir, consulta a API Eduzz (cache 10 min).
  */
-export async function getSalesTotals(): Promise<SalesTotals> {
+export async function getSalesTotals(
+  filter: SalesCourseFilter = {},
+): Promise<SalesTotals> {
   try {
-    const fromLedger = await getSalesTotalsFromLedger();
+    const fromLedger = await getSalesTotalsFromLedger(filter.courseId);
     if (fromLedger) return fromLedger;
   } catch (error) {
     console.error("[sales] totais via ledger falharam", error);
   }
 
   try {
-    return await getSalesTotalsFromEduzzCached();
+    const onlyProductId = filter.courseId
+      ? await resolveCourseProductId(filter.courseId)
+      : null;
+    if (filter.courseId && !onlyProductId) return EMPTY_TOTALS;
+    return await getSalesTotalsFromEduzzCached(onlyProductId);
   } catch (error) {
     console.error("[sales] totais via Eduzz falharam", error);
     return EMPTY_TOTALS;
@@ -205,24 +300,32 @@ function accumulateOrigins(
   });
 }
 
-async function getSalesByOriginFromLedger(): Promise<SalesOriginPoint[] | null> {
+async function getSalesByOriginFromLedger(
+  courseId?: string,
+): Promise<SalesOriginPoint[] | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("eduzz_sales")
     .select("amount_cents, origin_label, utm_source, affiliate_name")
     .eq("status", "paid")
     .gte("paid_at", `${SALES_REPORTING_START}T00:00:00.000Z`);
+  if (courseId) query = query.eq("course_id", courseId);
+
+  const { data, error } = await query;
 
   if (error) {
     if (isMissingRelationError(error)) return null;
 
     // Migration de origem ainda não aplicada: agrega sem UTM/afiliado.
     if (isMissingOriginColumnError(error)) {
-      const fallback = await supabase
+      let fallbackQuery = supabase
         .from("eduzz_sales")
         .select("amount_cents")
         .eq("status", "paid")
         .gte("paid_at", `${SALES_REPORTING_START}T00:00:00.000Z`);
+      if (courseId) fallbackQuery = fallbackQuery.eq("course_id", courseId);
+
+      const fallback = await fallbackQuery;
 
       if (fallback.error) {
         if (isMissingRelationError(fallback.error)) return null;
@@ -252,7 +355,9 @@ async function getSalesByOriginFromLedger(): Promise<SalesOriginPoint[] | null> 
   );
 }
 
-async function fetchEduzzSalesByOriginUncached(): Promise<SalesOriginPoint[]> {
+async function fetchEduzzSalesByOriginUncached(
+  onlyProductId: string | null,
+): Promise<SalesOriginPoint[]> {
   const endDate = new Date().toISOString().slice(0, 10);
   const rows: Array<{ origin: string; amount_cents: number }> = [];
 
@@ -270,7 +375,7 @@ async function fetchEduzzSalesByOriginUncached(): Promise<SalesOriginPoint[]> {
 
     for (const sale of response.items ?? []) {
       const productId = sale.product?.id != null ? String(sale.product.id) : null;
-      if (productId !== SALES_PRODUCT_ID) continue;
+      if (!matchesProductFilter(productId, onlyProductId)) continue;
       if ((sale.status || "").toLowerCase() !== "paid") continue;
 
       const cents = eduzzMoneyToCents(sale.total);
@@ -303,22 +408,29 @@ async function fetchEduzzSalesByOriginUncached(): Promise<SalesOriginPoint[]> {
 }
 
 const getSalesByOriginFromEduzzCached = unstable_cache(
-  fetchEduzzSalesByOriginUncached,
-  ["eduzz-paid-sales-by-origin", SALES_PRODUCT_ID, SALES_REPORTING_START],
+  async (onlyProductId: string | null) =>
+    fetchEduzzSalesByOriginUncached(onlyProductId),
+  ["eduzz-paid-sales-by-origin", SALES_PRODUCT_IDS.join(","), SALES_REPORTING_START],
   { revalidate: 600 },
 );
 
 /** Distribuição de vendas pagas por origem (UTM / afiliado / direto). */
-export async function getSalesByOrigin(): Promise<SalesOriginPoint[]> {
+export async function getSalesByOrigin(
+  filter: SalesCourseFilter = {},
+): Promise<SalesOriginPoint[]> {
   try {
-    const fromLedger = await getSalesByOriginFromLedger();
+    const fromLedger = await getSalesByOriginFromLedger(filter.courseId);
     if (fromLedger) return fromLedger;
   } catch (error) {
     console.error("[sales] origem via ledger falhou", error);
   }
 
   try {
-    return await getSalesByOriginFromEduzzCached();
+    const onlyProductId = filter.courseId
+      ? await resolveCourseProductId(filter.courseId)
+      : null;
+    if (filter.courseId && !onlyProductId) return [];
+    return await getSalesByOriginFromEduzzCached(onlyProductId);
   } catch (error) {
     console.error("[sales] origem via Eduzz falhou", error);
     return [];

@@ -180,7 +180,9 @@ function classifyPaidSales(
   return events;
 }
 
-async function loadEvolutionEvents(): Promise<EvolutionEvent[]> {
+async function loadEvolutionEvents(
+  courseId?: string,
+): Promise<EvolutionEvent[]> {
   const supabase = await createClient();
   const nowParts = partsInTimeZone(new Date());
   const yearStartYear = nowParts.year - 4;
@@ -194,13 +196,16 @@ async function loadEvolutionEvents(): Promise<EvolutionEvent[]> {
       ? reportingStart
       : rangeStartUtc;
 
-  const { data: sales, error: salesError } = await supabase
+  let salesQuery = supabase
     .from("eduzz_sales")
     .select("eduzz_sale_id, paid_at, enrollment_id, student_id, course_id")
     .eq("status", "paid")
     .not("paid_at", "is", null)
     .gte("paid_at", queryStart.toISOString())
     .order("paid_at", { ascending: true });
+  if (courseId) salesQuery = salesQuery.eq("course_id", courseId);
+
+  const { data: sales, error: salesError } = await salesQuery;
 
   if (!salesError && sales && sales.length > 0) {
     return classifyPaidSales(sales);
@@ -216,11 +221,14 @@ async function loadEvolutionEvents(): Promise<EvolutionEvent[]> {
   }
 
   // Fallback: só matrículas → todas contam como nova adesão.
-  const { data: enrollments, error: enrollmentError } = await supabase
+  let enrollmentsQuery = supabase
     .from("enrollments")
     .select("enrolled_at")
     .gte("enrolled_at", queryStart.toISOString())
     .order("enrolled_at", { ascending: true });
+  if (courseId) enrollmentsQuery = enrollmentsQuery.eq("course_id", courseId);
+
+  const { data: enrollments, error: enrollmentError } = await enrollmentsQuery;
 
   if (enrollmentError) {
     throw new Error(enrollmentError.message);
@@ -235,13 +243,15 @@ async function loadEvolutionEvents(): Promise<EvolutionEvent[]> {
  * Evolução de vendas pagas por dia (30d), mês (12m) e ano (5a),
  * separando nova adesão × renovação (fuso America/Sao_Paulo).
  */
-export async function getEnrollmentEvolution(): Promise<EnrollmentEvolutionSeries> {
+export async function getEnrollmentEvolution(
+  courseId?: string,
+): Promise<EnrollmentEvolutionSeries> {
   const nowParts = partsInTimeZone(new Date());
   const dayStartParts = addCalendarDays(nowParts, -29);
   const monthStartParts = addCalendarMonths(nowParts, -11);
   const yearStartYear = nowParts.year - 4;
 
-  const events = await loadEvolutionEvents();
+  const events = await loadEvolutionEvents(courseId);
 
   const dayCounts = new Map<string, CountBucket>();
   const monthCounts = new Map<string, CountBucket>();

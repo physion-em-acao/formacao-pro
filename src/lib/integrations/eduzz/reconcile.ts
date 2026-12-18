@@ -9,6 +9,7 @@ import { listEduzzSales, type EduzzSaleListItem } from "./client";
 import { upsertEnrollment } from "./enrollments";
 import { eduzzMoneyCurrency, eduzzMoneyToCents } from "./money";
 import { resolveSaleOriginAttribution } from "./origin";
+import { canonicalEduzzProductIds } from "./products";
 import { upsertEduzzSaleLedger } from "./sales-ledger";
 import { resolveOrCreateStudent } from "./students";
 import type { EduzzNormalizedEvent } from "./types";
@@ -156,7 +157,7 @@ export async function reconcileEduzzSales(
       const { data: course } = await supabase
         .from("courses")
         .select("id")
-        .eq("eduzz_product_id", productId)
+        .eq("eduzz_product_id", canonicalEduzzProductIds([productId])[0] ?? productId)
         .maybeSingle();
 
       if (!course) {

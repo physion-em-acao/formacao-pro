@@ -21,10 +21,13 @@ export type RecentBuyer = {
 const SALES_WINDOW = 40;
 
 /** Últimos alunos distintos com venda paga no ledger Eduzz. */
-export async function getRecentBuyers(limit = 5): Promise<RecentBuyer[]> {
+export async function getRecentBuyers(
+  limit = 5,
+  courseId?: string,
+): Promise<RecentBuyer[]> {
   const supabase = await createClient();
 
-  const { data: sales, error } = await supabase
+  let salesQuery = supabase
     .from("eduzz_sales")
     .select(
       "eduzz_sale_id, student_id, course_id, amount_cents, currency, paid_at, origin_label",
@@ -34,6 +37,9 @@ export async function getRecentBuyers(limit = 5): Promise<RecentBuyer[]> {
     .not("student_id", "is", null)
     .order("paid_at", { ascending: false })
     .limit(SALES_WINDOW);
+  if (courseId) salesQuery = salesQuery.eq("course_id", courseId);
+
+  const { data: sales, error } = await salesQuery;
 
   if (error) {
     console.error("[dashboard] últimas compras falharam", error.message);
@@ -68,15 +74,23 @@ export async function getRecentBuyers(limit = 5): Promise<RecentBuyer[]> {
       courseIds.length > 0
         ? supabase.from("courses").select("id, name").in("id", courseIds)
         : Promise.resolve({ data: [], error: null }),
-      supabase
-        .from("eduzz_sales")
-        .select("student_id")
-        .eq("status", "paid")
-        .in("student_id", studentIds),
-      supabase
-        .from("enrollments")
-        .select("student_id, course_id, status")
-        .in("student_id", studentIds),
+      (() => {
+        let paidQuery = supabase
+          .from("eduzz_sales")
+          .select("student_id")
+          .eq("status", "paid")
+          .in("student_id", studentIds);
+        if (courseId) paidQuery = paidQuery.eq("course_id", courseId);
+        return paidQuery;
+      })(),
+      (() => {
+        let enrollmentsQuery = supabase
+          .from("enrollments")
+          .select("student_id, course_id, status")
+          .in("student_id", studentIds);
+        if (courseId) enrollmentsQuery = enrollmentsQuery.eq("course_id", courseId);
+        return enrollmentsQuery;
+      })(),
     ]);
 
   const studentById = new Map(
